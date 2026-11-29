@@ -53,12 +53,12 @@ const run = {
 const runFields = Object.entries(run);
 const adapters = [
   { name: 'oh-my-pi', transport: 'CLI', guard: true, capability: 'Pins model roles per run through an OMP overlay.' },
-  { name: 'command-code', transport: 'CLI', guard: true, capability: 'Keeps persistent sessions and tracks process trees.' },
-  { name: 'claude-code', transport: 'CLI', guard: true, note: 'Incomplete integration', capability: 'Reads stream-json and guards calls with PreToolUse.' },
+  { name: 'command-code', transport: 'CLI', guard: true, since: '0.11', capability: 'Keeps persistent sessions and tracks process trees.' },
+  { name: 'claude-code', transport: 'CLI', guard: true, since: '0.11', note: 'Incomplete integration', capability: 'Reads stream-json and guards calls with PreToolUse.' },
   { name: 'codex', transport: 'CLI', capability: 'Streams JSONL from Codex in a workspace-write sandbox.' },
   { name: 'hermes', transport: 'CLI', capability: 'Runs Hermes Agent through the shared process runner.' },
   { name: 'pi', transport: 'CLI', capability: 'Spawns the base Pi CLI with its own process runner.' },
-  { name: 'acp', transport: 'JSON-RPC', capability: 'Drives a headless ACP v1 agent and handles permissions.' },
+  { name: 'acp', transport: 'JSON-RPC', since: '0.11', capability: 'Drives a headless ACP v1 agent and handles permissions.' },
   { name: 'hermes-proxy', transport: 'HTTP', capability: 'Routes through a local Hermes proxy using OAuth.' },
   { name: 'openrouter', transport: 'HTTP', capability: 'Calls OpenRouter with a key from the environment.' },
   { name: 'anthropic', transport: 'HTTP', note: 'Experimental manifest', capability: 'Calls the Anthropic Messages API directly.' },
@@ -68,9 +68,9 @@ const stages = [
   { title: 'Mission packet', action: 'Sets the job, limits and checks.', file: 'mission.yaml' },
   { title: 'Runtime adapter', action: 'Turns the packet into a command or API call.', file: 'adapters/*.yaml' },
   { title: 'Supervised run', action: 'Runs the agent in a sandbox, usually a Git worktree.', file: 'events.ndjson' },
-  { title: 'Verification', action: 'Runs deterministic checks, then an optional model judge.', file: 'verification.yaml' },
-  { title: 'Independent review', action: 'A second agent grades the report against the request.', file: 'review-assessment.json' },
-  { title: 'Promote or land', action: 'Records your decision to approve or land the work.', file: 'promotion.yaml / land/decisions.ndjson' },
+  { title: 'Verification', action: 'Runs deterministic checks. 0.11 adds an optional model judge.', file: 'verification.yaml' },
+  { title: 'Independent review', action: '0.11: a second agent grades the report against the request.', file: 'review-assessment.json' },
+  { title: 'Promote or land', action: 'Records your decision. 0.11 adds uh land to land the work.', file: 'promotion.yaml / land/decisions.ndjson' },
 ];
 // Excerpts from npm stable's uh verify hello-uh with the marker present and wrong.
 const checks = [
@@ -240,22 +240,22 @@ const checks = [
             {adapters.map((adapter, i) => <li>
               <span class="adapter-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <code class="adapter-name">{adapter.name}</code>
-              <span class="adapter-meta">{adapter.transport}{adapter.guard && ' · Tool hook'}{adapter.note && <small>{adapter.note}</small>}</span>
+              <span class="adapter-meta">{adapter.transport}{adapter.guard && ' · Tool hook'}{adapter.since && ` · ${adapter.since}`}{adapter.note && <small>{adapter.note}</small>}</span>
               <span class="adapter-capability">{adapter.capability}</span>
             </li>)}
           </ol>
-          <div class="evidence-foot"><p>Only the adapters marked “Tool hook” intercept the agent’s tool calls.</p><a class="text-link jump" href="/system/adapters/">Compare adapters <span aria-hidden="true">↗</span></a></div>
+          <div class="evidence-foot"><p>Only the adapters marked “Tool hook” intercept the agent’s tool calls, and the hook is in the 0.11 source. npm stable {stable} ships seven adapters, without <code>command-code</code>, <code>claude-code</code>, <code>acp</code> or the hook.</p><a class="text-link jump" href="/system/adapters/">Compare adapters <span aria-hidden="true">↗</span></a></div>
         </div>
       </section>
 
-      <section class="scene start" aria-labelledby="start-title">
+      <section class="scene start" id="start" aria-labelledby="start-title">
         <div class="start-stage" aria-hidden="true">
           <div class="start-ground">
             <img class="start-field" src={quickstartField} width="1600" height="960" alt="" loading="lazy" decoding="async" fetchpriority="low" />
           </div>
           <div class="wrap start-stage-label"><p class="index">04 / Quickstart</p></div>
         </div>
-        <div class="start-content" id="start">
+        <div class="start-content">
           <div class="wrap scene-inner">
             <p class="index"><span>04 / Quickstart</span><span>npm stable · {stable}</span></p>
             <div class="start-copy">

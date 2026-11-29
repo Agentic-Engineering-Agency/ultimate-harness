@@ -9,6 +9,9 @@ const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const clamp = (p: number) => Math.min(1, Math.max(0, p));
 const approach = (y: number, start: number, end: number) => clamp((y - start) / (end - start));
+// Ease out: the first dots show within ~50 ms of the trigger instead of after a dead third.
+const easeOutQuad = (t: number) => 1 - (1 - t) ** 2;
+const revealDuration = 1100, entryDuration = 350, silkInterval = 1000 / 30;
 
 for (const block of document.querySelectorAll('[data-copy-block]')) {
   const button = block.querySelector<HTMLButtonElement>('[data-copy]');
@@ -118,17 +121,19 @@ function startMotion(signal: AbortSignal) {
   const cardList = get('.adapter-list');
   const header = get('.header');
   const releaseFocus = get('.release-focus');
-  const start = get('.start');
+  const start = get('#start');
   const ground = get('.start-ground');
-  const stage = get('.start-stage');
-  const content = get('.start-content');
   const narrow = matchMedia('(max-width: 700px)');
   const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
   let field: FieldModule.QuickstartField | undefined;
   let fieldAttempt = 0, approaching = false;
   let geometry: FieldModule.DotGeometry;
-  let runway = 1, startY = 0, startEnd = 0, lastReveal = -1;
-  start.dataset.scrub = 'closed';
+  let state: 'armed' | 'playing' | 'finished' = 'finished';
+  let startY = 0, startEnd = 0, startedAt = 0, lastY: number | undefined;
+  let wasBelow = true, fieldOffset = 0;
+  let lastReveal = -1, lastEntry = 0;
+  let silkTimer = 0, nextSilkAt = 0, lastSilkAt = 0, silkTime = 0;
+  start.dataset.reveal = state;
   const lenis = new Lenis({ lerp: 0.14, syncTouch: false, autoRaf: false, anchors: false });
   let raf = 0, lastTime = 0, clock = 1, dirty = true;
   let height = 0, lifeY = 0, lastBloom = -1;
@@ -140,10 +145,113 @@ function startMotion(signal: AbortSignal) {
     const box = start.getBoundingClientRect();
     startY = box.top + y;
     startEnd = startY + box.height;
-    runway = content.offsetTop;
-    geometry = { width: stage.clientWidth, height: stage.clientHeight, pitch: narrow.matches ? 20 : 28 };
+    geometry = { width: ground.clientWidth, height: ground.clientHeight, pitch: narrow.matches ? 20 : 28 };
     start.style.setProperty('--dot-pitch', `${geometry.pitch}px`);
     dirty = false;
+  }
+
+  function pauseSilk() {
+    clearTimeout(silkTimer);
+    silkTimer = nextSilkAt = lastSilkAt = 0;
+  }
+
+  function setRevealState(next: typeof state) {
+    if (next === state) return;
+    start.dataset.reveal = state = next;
+    lastReveal = -1;
+    lastEntry = 0;
+    if (next === 'playing') return;
+    start.style.removeProperty('--start-entry');
+    start.style.removeProperty('--start-label');
+    header.style.removeProperty('--start-header');
+    ground.style.removeProperty('--start-grain');
+    ground.style.removeProperty('--start-reveal');
+    delete ground.dataset.fieldMask;
+    if (next === 'armed') silkTime = 0;
+  }
+
+  function finishReveal() {
+    setRevealState('finished');
+    schedule();
+  }
+
+  function updateQuickstart(now: number, y: number) {
+    const top = startY - y, bottom = startEnd - y;
+    const below = top >= height;
+    const visible = !below && bottom > 0;
+    const time = performance.now();
+    if (lastY === undefined) {
+      if (below && location.hash !== '#start') setRevealState('armed');
+    } else if (below && !wasBelow) {
+      setRevealState('armed');
+    }
+    if (state === 'armed' && !document.hidden && visible) {
+      const inView = Math.min(height, bottom) - Math.max(0, top);
+      const line = height * .45;
+      const crossed = lastY !== undefined && top <= line && startY - lastY > line;
+      if (crossed || inView >= .6 * Math.min(height, startEnd - startY)) {
+        startedAt = time;
+        setRevealState('playing');
+      }
+    }
+    wasBelow = below;
+    lastY = y;
+
+    if (visible) {
+      // Keep one viewport of silk behind tall content without pinning or extending the section.
+      const offset = Math.min(Math.max(0, -top), Math.max(0, startEnd - startY - geometry.height));
+      if (offset !== fieldOffset) {
+        ground.style.transform = offset ? `translateY(${offset}px)` : '';
+        fieldOffset = offset;
+      }
+    }
+
+    if (state === 'playing') {
+      const elapsed = time - startedAt;
+      if (elapsed >= revealDuration) {
+        setRevealState('finished');
+      } else {
+        const reveal = easeOutQuad(clamp(elapsed / revealDuration));
+        const entry = clamp((elapsed - (revealDuration - entryDuration)) / entryDuration);
+        if (entry !== lastEntry) {
+          start.style.setProperty('--start-entry', String(entry));
+          lastEntry = entry;
+        }
+        if (reveal !== lastReveal) {
+          const label = Math.min(approach(reveal, 0, .07), approach(reveal, .86, .76));
+          const stow = Math.min(approach(reveal, .04, .2), approach(reveal, .91, .76));
+          start.style.setProperty('--start-label', String(label));
+          ground.style.setProperty('--start-grain', String(.75 * approach(reveal, .9, .96)));
+          if (stow || header.style.getPropertyValue('--start-header')) {
+            if (stow) header.style.setProperty('--start-header', `${-100 * stow}%`);
+            else header.style.removeProperty('--start-header');
+          }
+          const masked = !field && reveal < .9;
+          ground.toggleAttribute('data-field-mask', masked);
+          if (masked) ground.style.setProperty('--start-reveal', String(reveal));
+          lastReveal = reveal;
+        }
+        if (visible && !document.hidden) field?.paint(reveal, geometry);
+        schedule();
+      }
+    }
+
+    if (state !== 'finished' || !field || !visible || document.hidden) {
+      pauseSilk();
+      return;
+    }
+    if (now >= nextSilkAt - .25) {
+      if (lastSilkAt) silkTime += now - lastSilkAt;
+      field.paint(1, geometry, silkTime);
+      lastSilkAt = now;
+      nextSilkAt = nextSilkAt && now - nextSilkAt < silkInterval ? nextSilkAt + silkInterval : now + silkInterval;
+    }
+    if (!silkTimer) {
+      silkTimer = window.setTimeout(() => {
+        silkTimer = 0;
+        schedule();
+      }, Math.max(0, nextSilkAt - performance.now() - 4));
+    }
   }
 
   function prepareField() {
@@ -170,22 +278,7 @@ function startMotion(signal: AbortSignal) {
     lenis.raf(clock);
     if (dirty) measure();
     const y = scrollY;
-    const reveal = clamp((y - startY) / runway);
-    if (reveal !== lastReveal) {
-      const entry = approach(reveal, .8, 1);
-      const label = Math.min(approach(reveal, 0, .07), approach(reveal, .86, .76));
-      const stow = Math.min(approach(reveal, .04, .2), approach(reveal, .91, .76));
-      const state = reveal === 0 ? 'closed' : reveal < .9 ? 'partial' : 'open';
-      if (start.dataset.scrub !== state) start.dataset.scrub = state;
-      if (state === 'partial' && !field) ground.style.setProperty('--start-reveal', String(reveal));
-      start.style.setProperty('--start-entry', String(entry));
-      start.style.setProperty('--start-lift', `${entry > 0 ? (reveal - 1) * runway : 0}px`);
-      start.style.setProperty('--start-label', String(label));
-      ground.style.setProperty('--start-grain', String(.75 * approach(reveal, .9, .96)));
-      header.style.setProperty('--start-header', `${-100 * stow}%`);
-      lastReveal = reveal;
-    }
-    if (field && reveal > 0 && y < startEnd && !document.hidden) field.paint(reveal, geometry);
+    updateQuickstart(now, y);
 
     const edge = lifeY - y;
     const bloom = approach(edge, height * .94, height * .28);
@@ -206,11 +299,29 @@ function startMotion(signal: AbortSignal) {
   resize.observe(document.body);
   resize.observe(hero);
   resize.observe(start);
-  resize.observe(stage);
+  resize.observe(ground);
   window.addEventListener('scroll', schedule, { passive: true, signal });
   window.addEventListener('wheel', schedule, { passive: true, capture: true, signal });
   window.addEventListener('resize', () => { dirty = true; lastReveal = -1; schedule(); }, { passive: true, signal });
-  document.addEventListener('visibilitychange', schedule, { signal });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'playing') finishReveal();
+    else schedule();
+  }, { signal });
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[href]');
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    if (link.hash === '#start' && link.origin === location.origin &&
+        link.pathname === location.pathname && link.search === location.search) finishReveal();
+  }, { signal });
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#start') finishReveal();
+  }, { signal });
+  window.addEventListener('pageshow', () => {
+    const { top, bottom } = start.getBoundingClientRect();
+    if (location.hash === '#start' || (top < innerHeight && bottom > 0)) finishReveal();
+  }, { signal });
+  start.addEventListener('focusin', finishReveal, { signal });
 
   const warmField = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
@@ -259,7 +370,9 @@ function startMotion(signal: AbortSignal) {
     resize.disconnect();
     warmField.disconnect();
     field?.stop();
-    delete start.dataset.scrub;
+    pauseSilk();
+    delete start.dataset.reveal;
+    delete ground.dataset.fieldMask;
     start.removeAttribute('style');
     ground.removeAttribute('style');
     deal.disconnect();

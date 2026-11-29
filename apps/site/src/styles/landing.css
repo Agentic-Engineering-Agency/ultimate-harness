@@ -257,6 +257,7 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
 .start { --focus: var(--forge); position: relative; isolation: isolate; overflow: clip; background: var(--orange); color: var(--forge); }
 .start-stage, .start-ground, .start-field, .start-ground::after { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .start-stage { z-index: -1; }
+.start-ground { min-height: 100dvh; }
 .start-stage-label { display: none; }
 img.start-field { object-fit: cover; object-position: 72% center; }
 .start .scene-inner { gap: clamp(10px, 2vh, 22px); }

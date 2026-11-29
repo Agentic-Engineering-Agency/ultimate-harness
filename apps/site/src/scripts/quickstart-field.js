@@ -14,6 +14,7 @@ in vec2 uv;
 out vec4 color;
 uniform vec4 crop;
 uniform float uReveal;
+uniform vec2 orbit;
 uniform vec2 pxPerSample;
 uniform float cssHeight;
 uniform float pitch;
@@ -57,9 +58,9 @@ void main() {
   vec2 p = crop.xy + uv * crop.zw;
   float y = p.y - .5;
   // The crest bends and changes pitch as it rolls across the warm side of the fold.
-  float bend = sin(5.4 * p.y + 1.45);
-  float crest = .75 - .52 * y + .34 * y * y + .075 * bend;
-  float across = (p.x - crest) / (.195 + .09 * p.y);
+  float bend = sin(5.4 * p.y + 1.45 * orbit.x);
+  float crest = .75 - .43 * orbit.y - .52 * y + .34 * y * y + .075 * bend;
+  float across = (p.x - crest) / (.17 + .09 * p.y + .025 * orbit.x);
   float distance = abs(across);
 
   const vec3 red = vec3(245., 101., 32.) / 255.;
@@ -120,7 +121,7 @@ function makeProgram(gl) {
 }
 
 /** @typedef {{ width: number, height: number, pitch: number }} DotGeometry */
-/** @typedef {{ paint: (reveal: number, geometry: DotGeometry) => void, stop: () => void }} QuickstartField */
+/** @typedef {{ paint: (reveal: number, geometry: DotGeometry, silkTime?: number) => void, stop: () => void }} QuickstartField */
 
 /**
  * @param {HTMLElement} ground
@@ -151,6 +152,7 @@ export function mountQuickstartField(ground, onLost) {
   gl.useProgram(program);
   const crop = gl.getUniformLocation(program, 'crop');
   const uReveal = gl.getUniformLocation(program, 'uReveal');
+  const orbit = gl.getUniformLocation(program, 'orbit');
   const pxPerSample = gl.getUniformLocation(program, 'pxPerSample');
   const cssHeight = gl.getUniformLocation(program, 'cssHeight');
   const pitchUniform = gl.getUniformLocation(program, 'pitch');
@@ -165,17 +167,19 @@ export function mountQuickstartField(ground, onLost) {
   /** @type {DotGeometry | undefined} */
   let previousGeometry;
   let lastReveal = -1;
+  let lastSilkTime = -1;
 
   /**
    * @param {number} reveal
    * @param {DotGeometry} geometry
+   * @param {number} [silkTime]
    */
-  function paint(reveal, geometry) {
+  function paint(reveal, geometry, silkTime = 0) {
     const { width, height, pitch } = geometry;
     const progress = reveal < .9 ? reveal : 1;
     const scale = .5;
     const resized = geometry !== previousGeometry;
-    if (!resized && progress === lastReveal) return;
+    if (!resized && progress === lastReveal && silkTime === lastSilkTime) return;
     if (resized) {
       const w = Math.max(1, Math.round(width * scale));
       const h = Math.max(1, Math.round(height * scale));
@@ -193,6 +197,11 @@ export function mountQuickstartField(ground, onLost) {
     }
     lastReveal = progress;
     gl.uniform1f(uReveal, progress);
+    if (silkTime !== lastSilkTime) {
+      const angle = (silkTime % 26_000) * (2 * Math.PI / 26_000);
+      gl.uniform2f(orbit, Math.cos(angle), Math.sin(angle));
+      lastSilkTime = silkTime;
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (canvas.hidden) {
       canvas.hidden = false;

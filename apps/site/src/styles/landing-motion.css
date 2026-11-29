@@ -22,48 +22,32 @@ html, body { overflow-x: clip; }
 }
 .release-focus strong { position: relative; }
 
-.start[data-scrub] {
-  --start-stage: 100vh;
-  --start-runway: 110vh;
-  --start-inset: calc(var(--header) + clamp(18px, 4vh, 38px));
-  background: var(--forge);
-}
-.start[data-scrub] > .start-stage {
-  position: sticky;
-  inset: 0 auto auto 0;
-  height: var(--start-stage);
-}
-.start[data-scrub] > .start-content {
-  margin-top: calc(var(--start-runway) - var(--start-stage));
-  /* The runway already reserves the header inset inside the content. */
-  scroll-margin-block-start: calc(-1px - var(--header));
-}
-.start[data-scrub='closed'] .start-ground { visibility: hidden; }
-.start[data-scrub] .start-stage-label {
+.start:is([data-reveal='armed'], [data-reveal='playing']) { background: var(--forge); }
+.start[data-reveal] .start-ground { height: 100dvh; }
+.start[data-reveal='armed'] .start-ground { visibility: hidden; }
+.start[data-reveal='playing'] .start-stage-label {
   display: block;
   position: relative;
   z-index: 1;
-  padding-top: var(--start-inset);
+  padding-top: clamp(18px, 4vh, 38px);
   opacity: var(--start-label, 0);
   color: var(--ink);
   text-shadow: 0 1px 2px var(--forge);
 }
 .start-stage-label .index { border: 0; }
-.start[data-scrub] .start-content > .scene-inner {
-  min-height: var(--start-stage);
-  padding-top: var(--start-inset);
+.start:is([data-reveal='armed'], [data-reveal='playing']) .start-content > .scene-inner {
   opacity: var(--start-entry, 0);
-  translate: 0 calc(var(--start-lift, 0px) + 24px * (1 - var(--start-entry, 0)));
+  transform: translateY(calc(24px * (1 - var(--start-entry, 0))));
+  pointer-events: none;
 }
-.start[data-scrub='closed'] > .start-content { pointer-events: none; }
 .header:not(:focus-within) { translate: 0 var(--start-header, 0px); }
 
 .start-ground[data-field-live]::after {
   content: '';
   background-image: var(--field-grain);
-  opacity: var(--start-grain, 0);
+  opacity: var(--start-grain, .75);
 }
-.start[data-scrub] .start-stage::after {
+.start[data-reveal='playing'] .start-stage::after {
   /* The silk itself carries the ink contrast while the content is translucent. */
   content: '';
   position: absolute;
@@ -71,7 +55,7 @@ html, body { overflow-x: clip; }
   background: linear-gradient(#fff4e7 54%, transparent 85%);
   opacity: clamp(0, min(var(--start-entry, 0) * 1.5, (1 - var(--start-entry, 0)) * 2.25), .86);
 }
-.start[data-scrub='partial'] .start-ground:not([data-field-live]) {
+.start-ground[data-field-mask] {
   --dot-t: clamp(0, var(--start-reveal) / .93, 1);
   --dot-grow: calc(var(--dot-t) * var(--dot-t) * (3 - 2 * var(--dot-t)));
   --dot-radius: calc(var(--dot-pitch) * .86 * var(--dot-grow));
@@ -81,10 +65,6 @@ html, body { overflow-x: clip; }
   mask-size: var(--dot-pitch) var(--dot-pitch), 100% 100%;
   mask-repeat: repeat, no-repeat;
   mask-composite: intersect;
-}
-
-@media (max-width: 700px) {
-  .start[data-scrub] { --start-stage: 100svh; --start-runway: 90svh; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
