@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="wash" x2="0" y2="1">
+      <stop stop-color="#8796b3" stop-opacity=".88"/>
+      <stop offset=".38" stop-color="#687c9d" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#303546" stop-opacity=".06"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#d4e2ff" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#8796b3" stop-opacity=".05"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#wash)" d="M0 0H1200V65C1169 74 1165 130 1115 126S1064 78 1024 111s-28 69-71 60-71-19-103 15-70 14-102 45-64 7-92 15-65 47-103 28-51-34-87-4-85-23-112-12-38 24-75-6-70-13-85-47-65-17-89-58-74-6-109-48L0 122Z"/>
+  <path fill="url(#edge)" d="M0 0h1200v42c-109 35-71 56-123 48-109-12-57 42-172 42-82 0-47 40-124 45-66 4-78 69-153 53s-125 44-183 13c-42-24-79 1-133-29-37-22-79-5-128-54-44-44-90-18-137-70L0 90Z"/>
+  <path fill="url(#edge)" d="M0 0h1200v16c-129 55-223 16-313 76-77 51-102 10-169 63-54 42-79 17-129 41-62 30-85-16-147-22-70-8-74-44-146-34-91 12-102-68-176-54C58 96 15 39 0 40Z"/>
+</svg>
