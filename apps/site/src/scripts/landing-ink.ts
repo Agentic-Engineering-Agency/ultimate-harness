@@ -327,7 +327,8 @@ function dotInk(canvas: HTMLCanvasElement, signal: AbortSignal) {
     const left = width - viewWidth * scale;
     const top = (height - viewHeight * scale) / 2;
     const px = (x - left) / scale, py = (y - top) / scale;
-    const range = 32 / scale, rangeSq = range * range;
+    // A fixed 32 px reach barely dents the larger hero mark; scale it with the field so both read the same.
+    const range = Math.max(32, Math.min(width, height) * .22) / scale, rangeSq = range * range;
     const release = limited((end - now) / 380);
     const spring = previous ? 1 - .82 ** ((now - previous) * .06) : .18;
     previous = now;
