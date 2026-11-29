@@ -115,11 +115,6 @@ html, body { overflow-x: clip; }
     }
     100% { transform: none; }
   }
-
-  .start { overflow: clip; }
-  .start::before { inset: -5%; animation: forge-drift 26s ease-in-out infinite alternate; animation-play-state: paused; }
-  .start[data-in-view]::before { animation-play-state: running; }
-  @keyframes forge-drift { from { transform: translate(-2%, 1%); } to { transform: translate(2%, -2%); } }
 }
 
 @media (max-width: 700px) {

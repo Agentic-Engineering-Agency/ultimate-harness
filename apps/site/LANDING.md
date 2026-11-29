@@ -17,7 +17,7 @@ The sequence remains Run control → Lifecycle → Evidence → Runtimes → Qui
 | [Canvas UI Particle Reveal](https://canvasui.dev/docs/components/particle-reveal) / [Particle Scroll](https://canvasui.dev/docs/components/particle-scroll) | Release `1.0` | As the number scrolls in, low-resolution particles converge into glyphs sampled from the actual heading. The HTML number takes over at rest. |
 | [Motionsites Dot Portrait](https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/noa-made-of-dots.mp4) | Hero `UH` and footer `uh` | Both marks use the same dot field. The dots scatter under a pointer sweep, tap, or drag, then settle. The dotted SVG remains the rest state, including without JavaScript or with reduced motion. |
 | [Motionsites Card Story](https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/kinestra-card-story-v2.mp4) | Two-column adapter inventory | Ten thin leaves turn outward like a book on approach, then flatten into the existing two columns. Each leaf carries its transport, hook or status note, and capability in live text. |
-| [ShaderGradient](https://www.shadergradient.co/) | Quickstart ground | A baked, grain-tiled AVIF with a diagonal band of ice, forge blue and operational orange. CSS drifts it slowly only while the section is in view. |
+| [ShaderGradient](https://www.shadergradient.co/) | Quickstart ground | A grainy silk fold in forge, ice and orange rolls through a 26-second loop. Its still frame takes over without hardware WebGL2, with data saving or reduced motion, or without JavaScript. |
 | [REA showcase](https://rea.tools/) | Quickstart terminal | Select a command or type it at the prompt to replay local CLI output. No shell, network, or adapter execution in the browser. |
 | [Annnimate Morphing Island](https://annnimate.com/animations/morphing-island) | Header menu | The pill grows from its own bounding box into a panel with the exact install command, clipboard control, and navigation. |
 | [Annnimate Ink Bloom](https://annnimate.com/animations/ink-bloom) | Hero → Lifecycle | Layered SVG dye diffuses from the incoming edge and clears. Chapters remain in normal document flow. |
@@ -27,7 +27,7 @@ The sequence remains Run control → Lifecycle → Evidence → Runtimes → Qui
 | [Lenis](https://lenis.dev/) | Wheel and trackpad | Kept: `lerp: 0.14`, native touch (`syncTouch: false`), no snap and no idle RAF. |
 | UH controls | Header action, links, install copy | Solid orange keycaps have a 2 px edge; brackets blink one caret; copy confirmation reads `copied` and draws a check. |
 
-The `passed` camera and display word are gone; `"status": "passed"` remains in the record. The dotted hero mark keeps the survey monogram's original silhouette and ice/orange palette. No optional dither image: the tracked Delivery Observatory images are mocks, not product screenshots. Card Story already exposes each capability, so there is no second adapter navigator or velocity animation. No Pokémon Cards CSS or WebGL.
+The `passed` camera and display word are gone; `"status": "passed"` remains in the record. The dotted hero mark keeps the survey monogram's original silhouette and ice/orange palette. No optional dither image: the tracked Delivery Observatory images are mocks, not product screenshots. Card Story already exposes each capability, so there is no second adapter navigator or velocity animation. No Pokémon Cards effect.
 
 ## On-page fact sources
 
@@ -64,6 +64,8 @@ Paths starting with `start/`, `system/`, `reference/` and `release/` are under [
 
 ## Rendering and budgets
 
-The HTML is the readable state without scripts; radio comparison, raw YAML, install and paste walkthrough still work. Reduced motion never creates a canvas context or Lenis instance. The 2D canvases start only while visible and stop at rest; the gradient is pre-rendered. No third-party page requests.
+The HTML is the readable state without scripts; radio comparison, raw YAML, install and paste walkthrough still work. Reduced motion never creates a canvas context or Lenis instance. The 2D canvases start only while visible and stop at rest. Quickstart loads its still and WebGL2 field below the fold; the field renders at half resolution, at most 30 fps, and stops offscreen or in a hidden tab. No third-party page requests.
 
-First screen ≤350 KB transfer; mobile Lighthouse ≥95/100/100/100; CLS 0. Scroll frame interval p95 with Chromium `--disable-gpu`: <34 ms at 1× CPU and <60 ms at 4×. These are acceptance limits, not measured claims.
+The quickstart still is the shader's opening frame: render an 800×480 buffer with full crop and orbit `(1, 0)`, then upscale to 1600×960 before encoding AVIF.
+
+First screen ≤350 KB transfer; mobile Lighthouse ≥95/100/100/100; CLS 0. Scroll frame interval p95 with Chromium `--disable-gpu`: <34 ms at 1× and 4× CPU. With hardware graphics, the quickstart frame interval p95 target is ≤16.8 ms. These are acceptance limits, not measured claims.

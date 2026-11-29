@@ -254,10 +254,25 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
 .adapter-meta { text-align: right; }
 .adapter-meta small { display: block; color: var(--ice); font-size: inherit; }
 
-.start { --muted: var(--ice); position: relative; isolation: isolate; background: var(--source); }
-.start::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #141925 url('../assets/quickstart-field.avif') center / cover; }
+.start { --muted: var(--ice); position: relative; isolation: isolate; overflow: clip; background: var(--forge); }
+.start-field, .start::after { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.start-field { z-index: -2; }
+img.start-field { object-fit: cover; object-position: 72% center; }
+.start::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #0e0f17c9 47%, #0e0f1799 58%, #0e0f1734 94%),
+    linear-gradient(0deg, #0e0f17c9, transparent 25% 76%, #0e0f179e);
+}
 .start .scene-inner { gap: clamp(10px, 2vh, 22px); }
+.start :is(.lede, .agent-start p) {
+  --copy-scrim: #0e0f1794;
+  background: var(--copy-scrim);
+  box-shadow: 0 0 18px 8px var(--copy-scrim);
+  border-radius: 2px;
+}
 .install-block { border: 1px solid var(--rule); background: var(--panel); }
+.start [data-terminal] { box-shadow: 0 10px 40px #0e0f1799; }
 .install-block .file-label { align-items: center; min-height: 57px; padding-block: 6px; }
 .install-command { display: block; padding: 9px 16px; border-bottom: 1px solid var(--rule); color: var(--ice); font-size: .8125rem; overflow-wrap: anywhere; }
 .terminal-controls { display: flex; flex-wrap: wrap; padding: 0 10px; gap: 0 12px; border-bottom: 1px solid var(--rule); }
@@ -371,7 +386,7 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
   .adapter-capability { font-size: .75rem; }
   .adapter-meta { font-size: .6875rem; }
   .adapter-meta small { display: block; margin: 0; }
-  .start::before { background-position: 68% 50%; }
+  .start::after { background-color: #0e0f1745; }
   .terminal-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; padding-inline: 5px; }
   .terminal-controls button { text-align: left; }
   .install-block .terminal-output { block-size: 120px; }

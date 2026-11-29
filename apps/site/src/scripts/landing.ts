@@ -1,7 +1,9 @@
 import Lenis from 'lenis';
 import { startInk } from './landing-ink';
+import quickstartFieldUrl from './quickstart-field.js?url&no-inline';
 
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+let fieldRequested = false;
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const clamp = (p: number) => Math.min(1, Math.max(0, p));
@@ -156,12 +158,17 @@ function startMotion(signal: AbortSignal) {
   window.addEventListener('wheel', schedule, { passive: true, capture: true, signal });
   window.addEventListener('resize', () => { dirty = true; schedule(); }, { passive: true, signal });
 
-  const inView = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      target.toggleAttribute('data-in-view', isIntersecting);
-    }
-  });
-  inView.observe(start);
+  const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
+  const warmField = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || connection?.saveData) return;
+    warmField.disconnect();
+    fieldRequested = true;
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = quickstartFieldUrl;
+    document.head.append(script);
+  }, { rootMargin: `${innerHeight}px 0px` });
+  if (!fieldRequested && !connection?.saveData) warmField.observe(start);
   const deal = new IntersectionObserver(([entry]) => {
     if (!entry || entry.intersectionRatio < .45) return;
     deal.disconnect();
@@ -199,7 +206,7 @@ function startMotion(signal: AbortSignal) {
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(raf);
     resize.disconnect();
-    inView.disconnect();
+    warmField.disconnect();
     deal.disconnect();
     focus.disconnect();
     touchReveal.disconnect();
@@ -208,7 +215,6 @@ function startMotion(signal: AbortSignal) {
     delete hero.dataset.intro;
     delete cardList.dataset.fanning;
     delete releaseFocus.dataset.focusing;
-    delete start.dataset.inView;
     lifecycle.removeAttribute('style');
   }, { once: true });
 }
