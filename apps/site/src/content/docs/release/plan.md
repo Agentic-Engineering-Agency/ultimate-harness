@@ -3,7 +3,7 @@ title: Release plan to 1.0
 description: How the v0.11 line reached a release candidate, what 0.11.0-rc.1 contains, and what is left before 1.0.0.
 ---
 
-Status on **2026-11-19**. The whole v0.11 line is on `release/v0.11.0` and ships as **0.11.0-rc.1** on the npm `next` dist-tag. npm `latest` stays on **0.9.0** until the final 0.11.0. 0.10.0 was never published; its work is folded into 0.11.0.
+The source version is **0.11.0-rc.1**. npm `latest` is **0.9.0**, with no prerelease tag available. 0.10.0 was never published; its work is folded into 0.11.0.
 
 The details behind each step are on the [branch and PR audit](/release/branches/) and the [technical debt register](/release/debt/).
 
@@ -30,10 +30,10 @@ The blockers that changed default behavior, so upgrading operators should know t
 
 1. **#293** sets every version to `0.11.0-rc.1` (CLI package, plugin manifest and `plugin.yaml`), adds `scripts/npm-dist-tag.mjs` so a prerelease version publishes to `next` and a release version to `latest`, and writes the `[0.11.0-rc.1] — 2026-10-28` changelog section and the known-issues triage. It merges into `release/v0.11.0`.
 2. **#239** merges `release/v0.11.0` into `main` with a merge commit.
-3. A GitHub **prerelease** `v0.11.0-rc.1` triggers `publish.yml`, which publishes `@agenticengineeringagency/ultimate-harness@0.11.0-rc.1` to npm under `next`. `publish.yml` and `release-plugin.yml` both refuse a release whose GitHub prerelease flag disagrees with the version.
+3. On publication, a GitHub **prerelease** `v0.11.0-rc.1` is intended to trigger `publish.yml`, which targets the npm `next` dist-tag. `publish.yml` and `release-plugin.yml` both refuse a release whose GitHub prerelease flag disagrees with the version.
 4. **#250** (this site) lands on `main` after the release. It replaces `apps/docs` with `apps/site` and deploys `uh.agenticeng.app`.
 
-Install the candidate with `bun add -g @agenticengineeringagency/ultimate-harness@next`.
+To try the candidate, [build from a checkout of the 0.11.0-rc.1 source](/start/install/#install).
 
 An rc first, because many v0.11 features have never run live against a paid runtime: the hive, the queue, notification sinks, ACP turn counts and Codex route attestation. See the [known issues](/source/docs/known-issues/).
 

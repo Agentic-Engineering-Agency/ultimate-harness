@@ -17,12 +17,11 @@ Runtime credentials never go into `.harness/`. API keys come from the environmen
 ## Install
 
 ```sh
-bun add -g @agenticengineeringagency/ultimate-harness@next   # 0.11.0-rc.1, described on this site
-bun add -g @agenticengineeringagency/ultimate-harness        # 0.9.0 on latest
+bun add -g @agenticengineeringagency/ultimate-harness@0.9.0
 uh --help
 ```
 
-The release candidate is on the npm `next` tag until the final 0.11.0; `latest` is still 0.9.0, which has none of the commands marked 0.11 on this site.
+npm `latest` is **0.9.0**; the registry has no prerelease dist-tag. This site also documents the **0.11.0-rc.1 source**. Use a source build for commands marked 0.11.
 
 From a clone, for development:
 

@@ -3,7 +3,7 @@ title: Teams, queue and land
 description: Running many workers and many missions, sharing what they learn, and landing the result.
 ---
 
-Everything on this page is new in **0.11** (0.11.0-rc.1 on npm `next`) except the basic `run-team`, which 0.9.0 has in an earlier form.
+This page describes the **0.11.0-rc.1 source**. The run-control commands, queue, hive and land are not in npm stable **0.9.0**, which has an earlier form of `run-team`.
 
 ## Team runs: `uh mission run-team`
 

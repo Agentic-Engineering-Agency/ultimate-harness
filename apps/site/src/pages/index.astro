@@ -7,7 +7,8 @@ import DotField from '../components/DotField.astro';
 import '../styles/landing.css';
 import '../styles/landing-motion.css';
 
-const title = 'Ultimate Harness';
+const brand = 'Ultimate Harness';
+const title = `${brand} — Run control for coding agents`;
 const description = 'Runtime-agnostic CLI and artifact lifecycle for planning, running, verifying and promoting agentic software work.';
 const canonical = new URL('/', Astro.site);
 const github = release.repository.url.replace(/^git\+|\.git$/g, '');
@@ -62,10 +63,13 @@ const adapters = [
   { name: 'anthropic', transport: 'HTTP', note: 'Experimental manifest', capability: 'Calls the Anthropic Messages API directly.' },
 ];
 const stages = [
-  { title: 'Define', command: 'uh mission create', file: 'mission.yaml' },
-  { title: 'Run', command: 'uh mission run', file: 'events.ndjson' },
-  { title: 'Verify', command: 'uh verify', file: 'verification.yaml' },
-  { title: 'Approve', command: 'uh promote', file: 'promotion.yaml' },
+  { title: 'Workflow profile', action: 'Selects the procedure and gates.', file: 'workflows/*.yaml' },
+  { title: 'Mission packet', action: 'Sets the job, limits and checks.', file: 'mission.yaml' },
+  { title: 'Runtime adapter', action: 'Turns the packet into a command or API call.', file: 'adapters/*.yaml' },
+  { title: 'Supervised run', action: 'Runs the agent in a sandbox, usually a Git worktree.', file: 'events.ndjson' },
+  { title: 'Verification', action: 'Runs deterministic checks, then an optional model judge.', file: 'verification.yaml' },
+  { title: 'Independent review', action: 'A second agent grades the report against the request.', file: 'review-assessment.json' },
+  { title: 'Promote or land', action: 'Records your decision to approve or land the work.', file: 'promotion.yaml / land/decisions.ndjson' },
 ];
 // Excerpts from npm stable's uh verify hello-uh with the marker present and wrong.
 const checks = [
@@ -79,7 +83,7 @@ const checks = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0e0f17" />
-    <title>Ultimate Harness | Ultimate Harness</title>
+    <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
@@ -92,7 +96,7 @@ const checks = [
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="en" />
     <meta property="og:description" content={description} />
-    <meta property="og:site_name" content={title} />
+    <meta property="og:site_name" content={brand} />
     <meta property="og:image" content={new URL('/og.png', canonical)} />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
@@ -114,7 +118,7 @@ const checks = [
                 <span class="sr-only" role="status" data-copy-status></span>
               </div>
               <div class="island-links">
-                <a class="text-link" href="/start/mental-model/">Docs</a>
+                <a class="text-link" href="/start/mental-model/">Mental model</a>
                 <a class="text-link" href={github}>GitHub</a>
                 <a class="text-link" href="#adapters">Adapters</a>
               </div>
@@ -130,7 +134,7 @@ const checks = [
           <p class="index hero-index"><span>uh / run control</span><span>Source v{release.version}</span></p>
           <h1 id="hero-title"><span data-echo="Run control">Run control</span>{' '}<span data-echo="for coding agents.">for coding agents.</span></h1>
           <div class="hero-intro">
-            <p>Give your coding agent a mission, see what it changed, and run the checks before you approve the work.</p>
+            <p>UH is a control plane for coding agents. It runs missions but does not write code.{' '}<strong class="hero-thesis">The agent is fungible. The discipline is not.</strong></p>
             <a class="text-link jump" href="#lifecycle">Follow the run <span aria-hidden="true">↓</span></a>
           </div>
           <div class="hero-artifact">
@@ -167,8 +171,8 @@ const checks = [
         <div class="ink-hand-off" aria-hidden="true"></div>
         <div class="wrap scene-inner">
           <p class="index"><span>01 / Lifecycle</span><span>.harness/missions/</span></p>
-          <h2 id="life-title">From mission<br />to approval.</h2>
-          <p class="lede">A YAML mission packet defines the job and its checks. An adapter runs it; the default sandbox is a Git worktree.</p>
+          <h2 id="life-title">From request<br />to approval.</h2>
+          <p class="lede">In 0.11, fleet admission checks which models can start. Where supported, the tool guard enforces write limits and route attestation checks the reported model. Stall and loop probes watch for inactivity and repeated calls.</p>
           <div class="mission-surface">
             <canvas class="packet-ink" aria-hidden="true" hidden></canvas>
             <div class="mission-record">
@@ -177,11 +181,14 @@ const checks = [
             </div>
             <div class="timeline">
               <ol class="stages">
-                {stages.map((stage) => <li><span class="stage-title">{stage.title}</span><code>{stage.command}</code><code class="stage-file">{stage.file}</code></li>)}
+                {stages.map((stage) => <li><span class="stage-title">{stage.title}</span><span class="stage-action">{stage.action}</span><code class="stage-file">{stage.file}</code></li>)}
               </ol>
             </div>
           </div>
-          <a class="text-link jump" href="/system/lifecycle/">Read the lifecycle <span aria-hidden="true">↗</span></a>
+          <div class="evidence-foot">
+            <p>No daemon. UH writes plain YAML, JSON and NDJSON to <code>.harness/</code>. Core records use versioned Zod schemas. <code>uh status</code> reads project state from disk.</p>
+            <a class="text-link jump" href="/system/lifecycle/">Read the lifecycle <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
       </section>
 
@@ -216,7 +223,10 @@ const checks = [
               </div>
             ))}
           </fieldset>
-          <div class="evidence-foot"><p>Inspect <code>diff.patch</code> and <code>runtime-result.yaml</code> before approving. <code>uh promote</code> records the decision; it does not merge code.</p><a class="text-link jump" href="/system/artifacts/">Read the artifact map <span aria-hidden="true">↗</span></a></div>
+          <div class="evidence-foot">
+            <p>Use run receipts to trace <code>diff.patch</code> back to the prompt, recorded model and sandbox. Check the verification and review records before approving. <code>uh promote</code> names the approver and records the decision; it does not merge code.</p>
+            <a class="text-link jump" href="/system/artifacts/">Read the artifact map <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
       </section>
 
@@ -224,7 +234,7 @@ const checks = [
         <div class="wrap scene-inner">
           <p class="index"><span>03 / Runtimes</span><span>Adapter inventory · v0.11</span></p>
           <h2 id="adapter-title">Runtime adapters.</h2>
-          <p class="lede">An adapter turns a mission into a runtime command or API call. Keep the same packet when you change agents.</p>
+          <p class="lede">Swap runtimes and keep your specs, mission packets, sandboxes, audit trail and approval gates.</p>
           <ol class="adapter-list">
             {adapters.map((adapter, i) => <li>
               <span class="adapter-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
@@ -289,7 +299,11 @@ const checks = [
         <div class="wrap scene-inner">
           <p class="index"><span>05 / Release</span><span>MIT · Open source</span></p>
           <h2 id="release-title">Road to <span class="release-number"><span class="release-version">1.0</span><canvas class="release-grit" aria-hidden="true" hidden></canvas></span></h2>
-          <p class="lede release-focus"><span>The <code>{release.version}</code> source includes </span><strong><code>uh ps</code> and <code>uh wait</code></strong><span>. These commands are not in the npm stable install.</span></p>
+          <p class="lede release-focus"><span>From the project root, use </span><strong><code>uh ps</code> and <code>uh wait</code></strong><span> to list runs and wait for them to settle.</span></p>
+          <div class="evidence-foot">
+            <p><code>uh steer</code> redirects a supported session; <code>uh kill</code> stops a run. <code>uh queue</code> runs missions in dependency order, <code>uh land</code> lands verified worker branches, and the hive shares evidence-backed facts across the team. These controls are in the <code>{release.version}</code> source, not npm stable <code>{stable}</code>.</p>
+            <a class="text-link jump" href="/system/teams/">Read about run control and teams <span aria-hidden="true">↗</span></a>
+          </div>
           <ol class="release-gates">
             <li><span>Live acceptance</span><p>Run the candidate on a real project.</p></li>
             <li><span>v1 contracts</span><p>Document the schemas 1.0 promises to keep stable.</p></li>
@@ -303,6 +317,16 @@ const checks = [
       </section>
     </main>
     <footer class="footer">
+      <nav class="wrap footer-docs" aria-label="Documentation index">
+        <a class="text-link" href="/start/mental-model/">Mental model</a>
+        <a class="text-link" href="/system/architecture/">Architecture map</a>
+        <a class="text-link" href="/codemap/">Code map and explorer</a>
+        <a class="text-link" href="/system/lifecycle/">Lifecycle</a>
+        <a class="text-link" href="/system/artifacts/">Artifact map</a>
+        <a class="text-link" href="/system/adapters/">Runtime adapters</a>
+        <a class="text-link" href="/release/plan/">Release plan</a>
+        <a class="text-link" href="/release/debt/">Technical debt register</a>
+      </nav>
       <div class="wrap footer-inner">
         <span>Ultimate Harness · Agentic Engineering Agency</span>
         <DotField
@@ -313,10 +337,8 @@ const checks = [
           shape="M10 15h10v27q0 6 7 6h15V15h10v42H27Q10 57 10 42zM76 5h10v27h30V5h10v52h-10V41H86v16H76z"
         />
         <nav aria-label="Footer navigation">
-          <a class="text-link" href="/start/mental-model/">Docs</a>
           <a class="text-link" href={github}>GitHub</a>
           <a class="text-link" href={npm}>npm</a>
-          <a class="text-link" href="/release/plan/">Release plan</a>
         </nav>
       </div>
     </footer>
