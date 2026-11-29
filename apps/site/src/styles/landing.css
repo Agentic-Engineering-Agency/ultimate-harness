@@ -138,7 +138,7 @@ button { font: inherit; }
   letter-spacing: .01em;
 }
 .index { border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
-.index span:last-child { text-align: right; }
+.index > span:nth-child(2) { text-align: right; }
 :where(h1, h2, h3) { font-weight: 400; }
 h1 { line-height: .91; letter-spacing: -.081em; }
 h1 span { display: block; }
@@ -203,9 +203,9 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
 .receipt-case pre { color: var(--ink); }
 .receipt-verdict { display: grid; align-content: center; gap: 10px; padding: 10px 16px; border-left: 1px solid var(--rule); background: #c5d5f3; }
 .case-fail .receipt-verdict { background: #ffd1ab; }
-.receipt-verdict span { font-size: clamp(3rem, 7vw, 7rem); line-height: .8; letter-spacing: -.085em; }
+.verdict-display { font-size: clamp(3rem, 7vw, 7rem); line-height: .8; letter-spacing: -.085em; }
 .receipt-verdict code { white-space: pre-wrap; font-size: clamp(.6875rem, 1vw, .875rem); }
-.scanline { position: absolute; z-index: 1; inset: 0 0 auto; height: 2px; background: var(--forge); opacity: 0; pointer-events: none; }
+.scanline { position: absolute; z-index: 2; inset: 0 0 auto; height: 2px; background: var(--orange); opacity: 0; pointer-events: none; }
 .evidence-foot { align-items: center; }
 .evidence-foot p { max-width: 57ch; font-size: .9375rem; color: var(--muted); }
 
@@ -231,6 +231,7 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
 .agent-start p { max-width: 68ch; margin-block: 4px 14px; color: var(--muted); }
 .install-block pre { padding-block: 12px; }
 .start-links { display: flex; flex-wrap: wrap; column-gap: clamp(18px, 4vw, 50px); }
+.release { background: var(--forge); }
 .release h2 { display: flex; justify-content: space-between; align-items: baseline; }
 .release-version { font-size: clamp(6rem, 18vw, 18rem); color: var(--ice); line-height: .8; margin-inline-end: .04em; }
 .release-gates { list-style: none; counter-reset: gate; padding: 0; margin: 0; border-bottom: 1px solid var(--rule); }
@@ -305,7 +306,7 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
   .receipt-options label { padding-inline: clamp(6px, 2.2vw, 12px); }
   #check-pass:checked ~ .case-pass, #check-fail:checked ~ .case-fail { grid-template-columns: 1fr; }
   .receipt-verdict { border-left: 0; border-top: 1px solid var(--rule); grid-template-columns: auto 1fr; align-items: center; padding: 10px; }
-  .receipt-verdict span { font-size: clamp(2rem, 8vw, 3.4rem); }
+  .verdict-display { font-size: clamp(2rem, 8vw, 3.4rem); }
   .evidence-foot { display: block; }
   .adapter-list { grid-template-rows: repeat(5, auto); }
   .adapter-list li { min-height: 52px; padding: 5px 8px; }
@@ -342,25 +343,6 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
   .receipt-options label { padding-inline: 6px; }
   .receipt-case pre { line-height: 1.4; }
   .receipt-verdict code { line-height: 1.3; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-enter] figcaption::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 -1px;
-    height: 1px;
-    background: var(--orange);
-    transform-origin: left;
-    animation: register .7s var(--ease) both;
-  }
-  @keyframes register {
-    from { transform: scaleX(0); opacity: .8; }
-    45% { transform: scaleX(1); opacity: .6; }
-    to { transform: scaleX(1); opacity: 0; }
-  }
-  #check-fail:checked ~ .case-fail .receipt-verdict span { animation: stamp .26s var(--ease) both; }
-  @keyframes stamp { from { transform: translateY(-3px); opacity: .8; } to { transform: none; opacity: 1; } }
 }
 
 @media (prefers-reduced-motion: reduce) {

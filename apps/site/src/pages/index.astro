@@ -3,6 +3,7 @@ import release from '../../../../package.json';
 import helloPacket from '../../../../examples/missions/hello-uh/mission.yaml?raw';
 import inter from '../assets/fonts/inter-landing.woff2?url';
 import '../styles/landing.css';
+import '../styles/landing-motion.css';
 
 const title = 'Ultimate Harness';
 const description = 'Runtime-agnostic CLI and artifact lifecycle for planning, running, verifying and promoting agentic software work.';
@@ -32,6 +33,10 @@ uh mission run .harness/missions/m1-example/mission.yaml \\
   --runtime codex --no-sandbox`;
 
 const missionExcerpt = helloPacket.slice(helloPacket.indexOf('verification:'), helloPacket.indexOf('  review_gates:'));
+const packetFields = missionExcerpt.trimEnd().split('\n').map((line) => {
+  const colon = line.indexOf(':');
+  return [line.slice(0, colon + 1), line.slice(colon + 1)];
+});
 // Public evidence: tests/fixtures/runtime-turns/claude-code.ndjson, UH_RESULT for rev-b1.
 const run = {
   mission_id: 'rev-b1',
@@ -42,16 +47,16 @@ const run = {
 };
 const runFields = Object.entries(run);
 const adapters = [
-  { name: 'oh-my-pi', transport: 'CLI', guard: true },
-  { name: 'command-code', transport: 'CLI', guard: true },
-  { name: 'claude-code', transport: 'CLI', guard: true, note: 'Incomplete integration' },
-  { name: 'codex', transport: 'CLI' },
-  { name: 'hermes', transport: 'CLI' },
-  { name: 'pi', transport: 'CLI' },
-  { name: 'acp', transport: 'JSON-RPC' },
-  { name: 'hermes-proxy', transport: 'HTTP' },
-  { name: 'openrouter', transport: 'HTTP' },
-  { name: 'anthropic', transport: 'HTTP', note: 'Experimental manifest' },
+  { name: 'oh-my-pi', transport: 'CLI', guard: true, capability: 'Pins model roles per run through an OMP overlay.' },
+  { name: 'command-code', transport: 'CLI', guard: true, capability: 'Keeps persistent sessions and tracks process trees.' },
+  { name: 'claude-code', transport: 'CLI', guard: true, note: 'Incomplete integration', capability: 'Reads stream-json and guards calls with PreToolUse.' },
+  { name: 'codex', transport: 'CLI', capability: 'Streams JSONL from Codex in a workspace-write sandbox.' },
+  { name: 'hermes', transport: 'CLI', capability: 'Runs Hermes Agent through the shared process runner.' },
+  { name: 'pi', transport: 'CLI', capability: 'Spawns the base Pi CLI with its own process runner.' },
+  { name: 'acp', transport: 'JSON-RPC', capability: 'Drives a headless ACP v1 agent and handles permissions.' },
+  { name: 'hermes-proxy', transport: 'HTTP', capability: 'Routes through a local Hermes proxy using OAuth.' },
+  { name: 'openrouter', transport: 'HTTP', capability: 'Calls OpenRouter with a key from the environment.' },
+  { name: 'anthropic', transport: 'HTTP', note: 'Experimental manifest', capability: 'Calls the Anthropic Messages API directly.' },
 ];
 const stages = [
   { title: 'Define', command: 'uh mission create', file: 'mission.yaml' },
@@ -107,17 +112,17 @@ const checks = [
       <section class="scene hero" aria-labelledby="hero-title">
         <div class="wrap hero-inner">
           <p class="index hero-index"><span>uh / run control</span><span>Source v{release.version}</span></p>
-          <h1 id="hero-title"><span>Run control</span>{' '}<span>for coding agents.</span></h1>
+          <h1 id="hero-title"><span data-echo="Run control">Run control</span>{' '}<span data-echo="for coding agents.">for coding agents.</span></h1>
           <div class="hero-intro">
             <p>Give your coding agent a mission, see what it changed, and run the checks before you approve the work.</p>
             <a class="text-link jump" href="#lifecycle">Follow the run <span aria-hidden="true">↓</span></a>
           </div>
           <div class="hero-artifact">
-            <figure class="run-record" data-enter>
+            <figure class="run-record">
               <figcaption><span class="run-led" aria-hidden="true"></span><code>UH_RESULT</code><span class="run-source">Run fixture · excerpt</span></figcaption>
               <div class="run-code">
-                <pre><code><span class="code-key">&#123;</span>{'\n'}{runFields.map(([key, value], i) => <span>{'  '}<span class="code-key">{JSON.stringify(key)}:</span> <span class:list={[key === 'status' && 'result-value']}>{JSON.stringify(value)}</span>{i < runFields.length - 1 ? ',' : ''}{'\n'}</span>)}<span class="code-key">&#125;</span></code></pre>
-                <span class="record-verdict" aria-hidden="true">{run.status}</span>
+                <pre><code><span class="code-key">&#123;</span>{'\n'}{runFields.map(([key, value], i) => <span data-run-line>{'  '}<span class="code-key" data-scramble>{JSON.stringify(key)}:</span> <span class:list={[key === 'status' && 'result-value']} data-scramble>{JSON.stringify(value)}</span>{i < runFields.length - 1 ? ',' : ''}{'\n'}</span>)}<span class="code-key">&#125;</span></code></pre>
+                <span class="record-verdict" data-word={run.status} aria-hidden="true">{run.status}</span>
               </div>
             </figure>
             <dl class="spec-strip">
@@ -130,30 +135,30 @@ const checks = [
         </div>
       </section>
 
-      <section class="scene lifecycle" id="lifecycle" aria-labelledby="life-title" data-scrub>
+      <section class="scene lifecycle" id="lifecycle" aria-labelledby="life-title">
         <div class="wrap scene-inner">
           <p class="index"><span>01 / Lifecycle</span><span>.harness/missions/</span></p>
           <h2 id="life-title">From mission<br />to approval.</h2>
           <p class="lede">A YAML mission packet defines the job and its checks. An adapter runs it; the default sandbox is a Git worktree.</p>
           <div class="mission-record">
             <div class="file-label"><span>mission.yaml</span><span>hello-uh · excerpt</span></div>
-            <pre><code>{missionExcerpt}</code></pre>
+            <pre><code>{packetFields.map(([key, value]) => <Fragment><span class="packet-key">{key}</span><span class="packet-value">{value}</span>{'\n'}</Fragment>)}</code></pre>
           </div>
           <div class="timeline">
-            <div class="trace-track" aria-hidden="true"><i></i></div>
+            <div class="trace-track" aria-hidden="true"><i></i><b class="trace-bead"></b></div>
             <ol class="stages">
-              {stages.map((stage) => <li><span class="stage-title">{stage.title}</span><code>{stage.command}</code><code class="stage-file">{stage.file}</code></li>)}
+              {stages.map((stage) => <li><span class="stage-title"><span>{stage.title}</span></span><code><span>{stage.command}</span></code><code class="stage-file"><span>{stage.file}</span></code></li>)}
             </ol>
           </div>
           <a class="text-link jump" href="/system/lifecycle/">Read the lifecycle <span aria-hidden="true">↗</span></a>
         </div>
       </section>
 
-      <section class="scene evidence" id="evidence" aria-labelledby="evidence-title" data-scrub>
+      <section class="scene evidence" id="evidence" aria-labelledby="evidence-title">
         <div class="wrap scene-inner">
-          <p class="index"><span>02 / Evidence</span><span>uh.verification-result.v0</span></p>
-          <h2 id="evidence-title">Verification<br />on disk.</h2>
-          <p class="lede">Run the checks declared in the mission. UH writes the result to disk, and a model cannot overrule a failed required check.</p>
+          <p class="index theme-copy"><span>02 / Evidence</span><span>uh.verification-result.v0</span><span class="theme-ghost theme-index" aria-hidden="true"><span>02 / Evidence</span><span>uh.verification-result.v0</span></span></p>
+          <h2 class="theme-copy" id="evidence-title">Verification<br />on disk.<span class="theme-ghost" aria-hidden="true">Verification<br />on disk.</span></h2>
+          <p class="lede theme-copy">Run the checks declared in the mission. UH writes the result to disk, and a model cannot overrule a failed required check.<span class="theme-ghost" aria-hidden="true">Run the checks declared in the mission. UH writes the result to disk, and a model cannot overrule a failed required check.</span></p>
           <fieldset class="receipt">
             <legend class="sr-only">Choose a recorded verification outcome</legend>
             {checks.map((check) => <input class="sr-only receipt-switch" type="radio" name="check" id={`check-${check.id}`} checked={check.id === 'pass'} />)}
@@ -164,9 +169,10 @@ const checks = [
             {checks.map((check) => (
               <div class={`receipt-case case-${check.id}`}>
                 <pre><code><span class="code-key">mission_id:</span> hello-uh{'\n'}<span class="code-key">status:</span> {check.status}{'\n'}<span class="code-key">checks:</span>{'\n'}  - name: hello-marker{'\n'}    status: {check.status}{'\n'}    notes: "exit_code: {check.exit}"</code></pre>
-                <div class="receipt-verdict"><span aria-hidden="true">{check.verdict}</span><code>{`$ uh verify hello-uh\n[${check.verdict}] hello-uh\nchecks: ${check.counts}`}</code></div>
+                <div class="receipt-verdict"><span class="verdict-display" aria-hidden="true">{check.verdict}</span><code>{`$ uh verify hello-uh\n[${check.verdict}] hello-uh\nchecks: ${check.counts}`}</code></div>
               </div>
             ))}
+            <div class="receipt-pixels" aria-hidden="true"></div>
             <div class="scanline" aria-hidden="true"></div>
           </fieldset>
           <div class="evidence-foot"><p>Inspect <code>diff.patch</code> and <code>runtime-result.yaml</code> before approving. <code>uh promote</code> records the decision; it does not merge code.</p><a class="text-link jump" href="/system/artifacts/">Read the artifact map <span aria-hidden="true">↗</span></a></div>
@@ -181,10 +187,11 @@ const checks = [
           <ol class="adapter-list">
             {adapters.map((adapter, i) => <li>
               <span class="adapter-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-              <code>{adapter.name}</code>
+              <code class="adapter-name" aria-description={adapter.capability} tabindex="0">{adapter.name}</code>
               <span class="adapter-meta">{adapter.transport}{adapter.guard && ' · Tool hook'}{adapter.note && <small>{adapter.note}</small>}</span>
             </li>)}
           </ol>
+          <p class="adapter-preview" aria-hidden="true" hidden></p>
           <div class="evidence-foot"><p>Only the adapters marked “Tool hook” intercept the agent’s tool calls.</p><a class="text-link jump" href="/system/adapters/">Compare adapters <span aria-hidden="true">↗</span></a></div>
         </div>
       </section>
@@ -196,7 +203,7 @@ const checks = [
           <p class="lede">Bun, Node 20+, Git and curl. Verify a shell-written file without agent credentials.</p>
           <div class="install-block" data-copy-block>
             <div class="file-label"><span>Shell · hello-uh</span><button type="button" class="glass primary copy" hidden data-copy>Copy commands</button></div>
-            <pre><code>{quickstart}</code></pre>
+            <pre><code data-type-lines>{quickstart.split('\n').map((line, i) => <Fragment>{i > 0 && '\n'}<span class="type-line">{line}</span></Fragment>)}</code></pre>
             <span class="sr-only" role="status" data-copy-status></span>
           </div>
           <div class="start-links">
@@ -218,7 +225,7 @@ const checks = [
       <section class="scene release" id="release" aria-labelledby="release-title">
         <div class="wrap scene-inner">
           <p class="index"><span>05 / Release</span><span>MIT · Open source</span></p>
-          <h2 id="release-title">Road to <span class="release-version">1.0</span></h2>
+          <h2 id="release-title">Road to <span class="release-version" data-word="1.0">1.0</span></h2>
           <p class="lede">The <code>{release.version}</code> source includes <code>uh ps</code> and <code>uh wait</code>. These commands are not in the npm stable install.</p>
           <ol class="release-gates">
             <li><span>Live acceptance</span><p>Run the candidate on a real project.</p></li>
@@ -233,6 +240,7 @@ const checks = [
       </section>
     </main>
     <footer class="footer">
+      <div class="footer-hill" aria-hidden="true"></div>
       <div class="wrap footer-inner">
         <span>Ultimate Harness · Agentic Engineering Agency</span>
         <nav aria-label="Footer navigation">
@@ -243,6 +251,7 @@ const checks = [
         </nav>
       </div>
     </footer>
+    <div class="zoom-camera" aria-hidden="true" hidden>{run.status}</div>
     <script>
       import '../scripts/landing';
     </script>
