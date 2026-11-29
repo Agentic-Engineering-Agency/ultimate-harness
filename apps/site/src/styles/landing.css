@@ -254,25 +254,24 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
 .adapter-meta { text-align: right; }
 .adapter-meta small { display: block; color: var(--ice); font-size: inherit; }
 
-.start { --muted: var(--ice); position: relative; isolation: isolate; overflow: clip; background: var(--forge); }
+.start { --focus: var(--forge); position: relative; isolation: isolate; overflow: clip; background: var(--orange); color: var(--forge); }
 .start-field, .start::after { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .start-field { z-index: -2; }
 img.start-field { object-fit: cover; object-position: 72% center; }
-.start::after {
+.start:has(canvas.start-field:not([hidden]))::after {
   content: '';
   z-index: -1;
-  background: linear-gradient(90deg, #0e0f17c9 47%, #0e0f1799 58%, #0e0f1734 94%),
-    linear-gradient(0deg, #0e0f17c9, transparent 25% 76%, #0e0f179e);
+  background-image: var(--field-grain);
 }
 .start .scene-inner { gap: clamp(10px, 2vh, 22px); }
-.start :is(.lede, .agent-start p) {
-  --copy-scrim: #0e0f1794;
-  background: var(--copy-scrim);
-  box-shadow: 0 0 18px 8px var(--copy-scrim);
-  border-radius: 2px;
-}
+.start :is(.index, .lede, .agent-start p) { color: inherit; }
 .install-block { border: 1px solid var(--rule); background: var(--panel); }
-.start [data-terminal] { box-shadow: 0 10px 40px #0e0f1799; }
+.start .install-block { --focus: var(--ice); --muted: var(--ice); color: var(--ink); }
+.start [data-terminal] {
+  background: rgb(21 24 35 / .91);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 8px 26px #0e0f173d;
+}
 .install-block .file-label { align-items: center; min-height: 57px; padding-block: 6px; }
 .install-command { display: block; padding: 9px 16px; border-bottom: 1px solid var(--rule); color: var(--ice); font-size: .8125rem; overflow-wrap: anywhere; }
 .terminal-controls { display: flex; flex-wrap: wrap; padding: 0 10px; gap: 0 12px; border-bottom: 1px solid var(--rule); }
@@ -286,6 +285,7 @@ img.start-field { object-fit: cover; object-position: 72% center; }
 :is(.agent-start, .paste-start)[open] { flex-basis: 100%; }
 :is(.agent-start, .paste-start) summary { display: list-item; width: fit-content; padding-block: 11px; min-height: 44px; cursor: pointer; }
 :is(.agent-start, .paste-start) summary::marker { color: var(--orange); }
+.start summary::marker { color: inherit; }
 :is(.agent-start, .paste-start) summary:hover { text-decoration: underline; text-underline-offset: .24em; }
 .agent-start p { max-width: 68ch; margin-block: 4px 14px; color: var(--muted); }
 .install-block pre { padding-block: 12px; }
@@ -386,7 +386,6 @@ img.start-field { object-fit: cover; object-position: 72% center; }
   .adapter-capability { font-size: .75rem; }
   .adapter-meta { font-size: .6875rem; }
   .adapter-meta small { display: block; margin: 0; }
-  .start::after { background-color: #0e0f1745; }
   .terminal-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; padding-inline: 5px; }
   .terminal-controls button { text-align: left; }
   .install-block .terminal-output { block-size: 120px; }

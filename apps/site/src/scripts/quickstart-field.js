@@ -15,65 +15,30 @@ out vec4 color;
 uniform vec4 crop;
 uniform vec2 orbit;
 
-float hash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-
-float simplexCorner(vec2 cell, vec2 p) {
-  float m = max(.5 - dot(p, p), 0.);
-  m *= m;
-  // Eight gradient directions, without trig in the noise kernel.
-  vec2 g = vec2(hash(cell), hash(cell + 17.));
-  return m * m * dot(p, sign(g - .5) * mix(vec2(1., .414), vec2(.414, 1.), step(.5, fract(g.x * 2.))));
-}
-
-float simplex(vec2 p) {
-  const float skew = .366025404;
-  const float unskew = .211324865;
-  vec2 i = floor(p + (p.x + p.y) * skew);
-  vec2 a = p - i + (i.x + i.y) * unskew;
-  vec2 corner = a.x > a.y ? vec2(1., 0.) : vec2(0., 1.);
-  return 68. * (simplexCorner(i, a) + simplexCorner(i + corner, a - corner + unskew)
-    + simplexCorner(i + 1., a - 1. + 2. * unskew));
-}
-
 void main() {
-  vec2 st = crop.xy + uv * crop.zw;
-  vec2 p = vec2(st.x * 2.6, st.y * 1.5) + orbit * .38;
-  // Warp a sweeping ridge in a shallow perspective: folds tighten toward the far edge.
-  float warp = simplex(p + vec2(7.6, 3.2));
-  float warpY = simplex(p.yx + vec2(4.8, 11.4));
-  float y = st.y + .12 * warpY;
-  float spine = .65 + .17 * y + .095 * sin(5.5 * y - .9) + .047 * orbit.y;
-  float across = (st.x - spine) * (5.0 + 2.6 * y) + .58 * warp;
-  float height = cos(across * 1.65) + .16 * (warp - warpY);
-
-  // Screen derivatives of the warped height field give a directional normal in one pass.
-  vec2 pixel = fwidth(st);
-  vec2 slope = vec2(dFdx(height), dFdy(height)) / pixel;
-  vec3 normal = normalize(vec3(-.105 * slope, 1.));
-  float light = max(dot(normal, vec3(-.61, .39, .69)), 0.);
-  float sheen2 = light * light;
-  float sheen = sheen2 * sheen2 * light;
-  float ridge = smoothstep(-.72, .36, height) * smoothstep(-2.4, -.6, across);
-  float iceBand = smoothstep(.08, 1.06, height + .26 * sheen) * ridge;
-  float warmFold = smoothstep(-2.3, -1.40, across) * (1. - smoothstep(-1.29, -.50, across));
-  warmFold *= smoothstep(-.19, .68, y + warpY * .23) * (.69 + .31 * light);
+  vec2 p = crop.xy + uv * crop.zw;
+  float y = p.y - .5;
+  // The crest bends and changes pitch as it rolls across the warm side of the fold.
+  float bend = sin(5.4 * p.y + 1.45 * orbit.x);
+  float crest = .75 - .43 * orbit.y - .52 * y + .34 * y * y + .075 * bend;
+  float across = (p.x - crest) / (.17 + .09 * p.y + .025 * orbit.x);
+  float distance = abs(across);
 
   const vec3 forge = vec3(14., 15., 23.) / 255.;
-  const vec3 blue = vec3(73., 104., 156.) / 255.;
-  const vec3 ice = vec3(212., 226., 255.) / 255.;
+  const vec3 red = vec3(245., 101., 32.) / 255.;
   const vec3 orange = vec3(255., 138., 64.) / 255.;
-  vec3 silk = mix(forge, blue, ridge * (.47 + .46 * light));
-  silk = mix(silk, ice, iceBand * (.42 + .39 * sheen));
-  silk = mix(silk, orange, warmFold * .84);
-  float vignette = dot((st - vec2(.60, .52)) * vec2(1., .64), (st - vec2(.60, .52)) * vec2(1., .64));
-  silk *= 1. - .49 * smoothstep(.05, .44, vignette);
-  vec2 grainCell = floor(gl_FragCoord.xy);
-  float grain = (hash(grainCell) + hash(grainCell + 47.) - 1.) * (.075 + .13 * max(iceBand, warmFold));
-  color = vec4(silk + grain, 1.);
+  const vec3 lilac = vec3(224., 173., 213.) / 255.;
+  const vec3 ice = vec3(212., 226., 255.) / 255.;
+  float shoulder = smoothstep(-.9, 1.5, across + .48 * bend + .42 * y);
+  vec3 silk = mix(red, orange, shoulder);
+  float trough = 1. - smoothstep(.12, .96, abs(across + 1.68 + .40 * bend));
+  silk = mix(silk, mix(orange, forge, .17), trough);
+
+  float hem = 1. - smoothstep(.25, 1.13, distance);
+  silk = mix(silk, lilac, hem);
+  float sheen = 1. - smoothstep(.06, .53, distance);
+  silk = mix(silk, mix(ice, vec3(.98, .97, 1.), .28 + .34 * p.y), sheen);
+  color = vec4(silk, 1.);
 }`;
 
 const frameInterval = 1000 / 30;
@@ -81,6 +46,28 @@ const cycle = 26_000;
 // Match the baked frame and its CSS object-position when cropping to cover.
 const fieldAspect = 1600 / 960;
 const fieldAnchor = .72;
+
+/** @type {string | undefined} */
+let grain;
+
+function grainTile() {
+  // A fixed screen-space tile keeps grain at one CSS pixel without a full-resolution GL pass.
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 128;
+  const ctx = tile.getContext('2d');
+  if (!ctx) return;
+  const { width, height } = tile;
+  const image = ctx.createImageData(width, height);
+  let seed = 1;
+  for (let i = 0; i < image.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const value = seed / 0x1_0000_0000 - .5;
+    image.data[i] = image.data[i + 1] = image.data[i + 2] = value < 0 ? 0 : 255;
+    image.data[i + 3] = Math.round(Math.abs(value) * 64);
+  }
+  ctx.putImageData(image, 0, 0);
+  return `url("${tile.toDataURL()}")`;
+}
 
 /** @param {WebGL2RenderingContext} gl */
 function makeProgram(gl) {
@@ -129,6 +116,8 @@ function mountQuickstartField(section) {
   canvas.className = 'start-field';
   canvas.setAttribute('aria-hidden', 'true');
   canvas.hidden = true;
+  grain ??= grainTile();
+  if (grain) section.style.setProperty('--field-grain', grain);
   still.after(canvas);
 
   const listeners = new AbortController();
