@@ -17,13 +17,15 @@ type Surface = { ctx: CanvasRenderingContext2D; width: number; height: number };
 function surface(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
-  enter: (now: number) => void,
+  enter: ((now: number) => void) | null,
   paint: (surface: Surface, now: number, resized: boolean) => boolean,
   rest: () => void,
+  maxDpr?: number,
 ) {
   const host = canvas.parentElement!;
   let ctx: CanvasRenderingContext2D | null = null;
   let frame = 0, visible = false, width = 0, height = 0, resized = true;
+  let drawnDpr = 0;
   function stop() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -35,11 +37,14 @@ function surface(
     if (!visible || document.hidden || signal.aborted) return stop();
     ctx ??= canvas.getContext('2d');
     if (!ctx) return stop();
-    if (resized) {
+    const dpr = maxDpr ? Math.min(devicePixelRatio, maxDpr) : 1;
+    if (resized || dpr !== drawnDpr) {
+      resized = true;
+      drawnDpr = dpr;
       width = host.clientWidth;
       height = host.clientHeight;
       if (!width || !height) return stop();
-      const density = Math.min(1, 960 / width);
+      const density = maxDpr ? dpr : Math.min(1, 960 / width);
       canvas.width = Math.max(1, Math.round(width * density));
       canvas.height = Math.max(1, Math.round(height * density));
       ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
@@ -55,8 +60,8 @@ function surface(
   }
   const intersection = new IntersectionObserver(([entry]) => {
     visible = entry!.isIntersecting;
-    if (visible && !document.hidden) { enter(performance.now()); wake(); }
-    else stop();
+    if (!visible || document.hidden) stop();
+    else if (enter) { enter(performance.now()); wake(); }
   });
   intersection.observe(host);
   const resize = new ResizeObserver(() => { resized = true; if (!canvas.hidden) wake(); });
@@ -270,47 +275,129 @@ function releaseInk(canvas: HTMLCanvasElement, signal: AbortSignal) {
   }, () => { host.style.removeProperty('--solid'); start = -Infinity; });
 }
 
+type Dot = { x: number; y: number; dx: number; dy: number };
+type DotLayer = { color: string; points: Dot[] };
+
+// Sample the same shape, pitch and palette used by the static SVG, in its viewBox units.
+function dotLayers(ctx: CanvasRenderingContext2D, svg: SVGSVGElement) {
+  const circles = svg.querySelectorAll('pattern > circle');
+  const shapes = Array.from(svg.querySelectorAll<SVGPathElement>(':scope > path'), (element, index) => {
+    const stroke = Number(element.getAttribute('stroke-width'));
+    const inverse = element.transform.baseVal.consolidate()?.matrix.inverse();
+    const path = new Path2D(element.getAttribute('d')!);
+    const layer: DotLayer = { color: getComputedStyle(circles[index]!).fill, points: [] };
+    const contains = (x: number, y: number) => {
+      const px = inverse ? inverse.a * x + inverse.c * y + inverse.e : x;
+      const py = inverse ? inverse.b * x + inverse.d * y + inverse.f : y;
+      if (!stroke) return ctx.isPointInPath(path, px, py);
+      ctx.lineWidth = stroke;
+      return ctx.isPointInStroke(path, px, py);
+    };
+    return { contains, layer };
+  });
+  const { width, height } = svg.viewBox.baseVal;
+  const pattern = svg.querySelector('pattern')!;
+  const pitch = pattern.width.baseVal.value;
+  const origin = pattern.querySelector('circle')!.cx.baseVal.value;
+  ctx.save();
+  ctx.resetTransform();
+  ctx.lineCap = 'round';
+  for (let y = origin; y < height; y += pitch) {
+    for (let x = origin; x < width; x += pitch) {
+      if (!shapes[0]!.contains(x, y)) continue;
+      const layer = shapes[1]?.contains(x, y) ? shapes[1].layer : shapes[0]!.layer;
+      layer.points.push({ x, y, dx: 0, dy: 0 });
+    }
+  }
+  ctx.restore();
+  return shapes.map(({ layer }) => layer);
+}
+
 function dotInk(canvas: HTMLCanvasElement, signal: AbortSignal) {
   const host = canvas.parentElement!;
-  const shape = new Path2D(host.querySelector('path')!.getAttribute('d')!);
-  let x = 0, y = 0, end = -Infinity;
-  let points: { x: number; y: number; dx: number; dy: number }[] = [];
-  const wake = surface(canvas, signal, () => {}, ({ ctx, width, height }, now, resized) => {
-    if (now >= end) return false;
-    if (resized) {
-      points = [];
-      for (let j = 1.2; j < height; j += 3) {
-        for (let i = 1.2; i < width; i += 3) {
-          if (ctx.isPointInPath(shape, i, j)) points.push({ x: i, y: j, dx: 0, dy: 0 });
-        }
-      }
-    }
+  const svg = host.querySelector('svg')!;
+  const { width: viewWidth, height: viewHeight } = svg.viewBox.baseVal;
+  const radius = svg.querySelector<SVGCircleElement>('pattern > circle')!.r.baseVal.value;
+  let layers: DotLayer[] | undefined;
+  let x = 0, y = 0, end = -Infinity, previous = 0, touchId: number | undefined;
+  const wake = surface(canvas, signal, null, ({ ctx, width, height }, now) => {
+    if (now >= end && !previous) return false;
+    layers ??= dotLayers(ctx, svg);
+    const scale = Math.min(width / viewWidth, height / viewHeight);
+    const left = width - viewWidth * scale;
+    const top = (height - viewHeight * scale) / 2;
+    const px = (x - left) / scale, py = (y - top) / scale;
+    const range = 32 / scale, rangeSq = range * range;
+    const release = limited((end - now) / 380);
+    const spring = previous ? 1 - .82 ** ((now - previous) * .06) : .18;
+    previous = now;
+    let moving = false;
     ctx.clearRect(0, 0, width, height);
-    const force = limited((end - now) / 380);
-    ctx.fillStyle = ice;
-    ctx.beginPath();
-    for (const point of points) {
-      const dx = point.x - x, dy = point.y - y;
-      const d = Math.hypot(dx, dy) || 1;
-      const repel = Math.max(0, 32 - d) / d * force;
-      point.dx += (dx * repel - point.dx) * .18;
-      point.dy += (dy * repel - point.dy) * .18;
-      const px = point.x + point.dx, py = point.y + point.dy;
-      ctx.moveTo(px + .82, py);
-      ctx.arc(px, py, .82, 0, Math.PI * 2);
+    ctx.save();
+    ctx.translate(left, top);
+    ctx.scale(scale, scale);
+    for (const { color, points } of layers) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (const point of points) {
+        const dx = point.x - px, dy = point.y - py;
+        const dSq = dx * dx + dy * dy;
+        const repel = release && dSq > 0 && dSq < rangeSq ? (range / Math.sqrt(dSq) - 1) * release : 0;
+        point.dx += (dx * repel - point.dx) * spring;
+        point.dy += (dy * repel - point.dy) * spring;
+        moving ||= (Math.abs(point.dx) + Math.abs(point.dy)) * scale > .075;
+        const dotX = point.x + point.dx, dotY = point.y + point.dy;
+        ctx.moveTo(dotX + radius, dotY);
+        ctx.arc(dotX, dotY, radius, 0, Math.PI * 2);
+      }
+      ctx.fill();
     }
-    ctx.fill();
-    host.dataset.disturbed = '';
-    return true;
-  }, () => { delete host.dataset.disturbed; end = -Infinity; });
-  track(host, signal, (px, py, now) => { x = px; y = py; end = now + 550; wake(); }, () => { end = performance.now() + 380; });
+    ctx.restore();
+    return moving;
+  }, () => {
+    if (layers && previous) {
+      for (const { points } of layers) for (const dot of points) dot.dx = dot.dy = 0;
+    }
+    previous = 0;
+    end = -Infinity;
+  }, 2);
+
+  const release = () => { end = Math.min(end, performance.now() + 380); };
+  const pointAt = (e: PointerEvent) => {
+    const bounds = host.getBoundingClientRect();
+    const px = e.clientX - bounds.left, py = e.clientY - bounds.top;
+    if (px < 0 || px > bounds.width || py < 0 || py > bounds.height) return release();
+    x = px;
+    y = py;
+    end = performance.now() + 550;
+    wake();
+  };
+  host.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'touch' || e.pointerId === touchId) pointAt(e);
+  }, { passive: true, signal });
+  host.addEventListener('pointerleave', release, { signal });
+  host.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    touchId = e.pointerId;
+    pointAt(e);
+  }, { passive: true, signal });
+  const endTouch = (e: PointerEvent) => {
+    if (e.pointerId !== touchId) return;
+    touchId = undefined;
+    release();
+  };
+  host.addEventListener('pointerup', endTouch, { signal });
+  host.addEventListener('pointercancel', endTouch, { signal });
+  host.dataset.dotInput = '';
+  signal.addEventListener('abort', () => { delete host.dataset.dotInput; }, { once: true });
 }
 
 export function startInk(signal: AbortSignal) {
   for (const [selector, mount] of [
-    ['.run-ink', runInk], ['.packet-ink', packetInk], ['.release-grit', releaseInk], ['.dot-disturbance', dotInk],
+    ['.run-ink', runInk], ['.packet-ink', packetInk], ['.release-grit', releaseInk],
   ] as const) {
     const canvas = document.querySelector<HTMLCanvasElement>(selector);
     if (canvas) mount(canvas, signal);
   }
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>('.dot-disturbance')) dotInk(canvas, signal);
 }

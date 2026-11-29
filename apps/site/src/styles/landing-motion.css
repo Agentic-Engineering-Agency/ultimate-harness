@@ -38,8 +38,6 @@ html, body { overflow-x: clip; }
   .hero[data-intro] [data-echo]:last-child::before, .hero[data-intro] [data-echo]:last-child::after { animation-delay: 95ms; }
   @keyframes echo-near { from { opacity: .55; transform: translate(2.3%, 24%) skewX(-9deg); } to { opacity: 0; transform: none; } }
   @keyframes echo-far { from { opacity: .25; transform: translate(4.7%, 47%) skewX(-15deg); } to { opacity: 0; transform: none; } }
-  .hero[data-intro] .run-relief-trace { stroke-dasharray: 1; animation: trace-relief 1.25s var(--ease) both; }
-  @keyframes trace-relief { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
   .release-focus[data-focusing] > span { animation: defocus .95s ease; }
   .release-focus[data-focusing] strong::after {

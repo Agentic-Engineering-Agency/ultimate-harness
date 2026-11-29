@@ -1,0 +1,37 @@
+---
+interface Props {
+  id: string;
+  class: string;
+  width: number;
+  height: number;
+  shape: string;
+  pitch?: number;
+  strokeWidth?: number;
+  translateX?: number;
+  skewX?: number;
+  accent?: string;
+}
+
+const { id, class: className, width, height, shape, pitch = 3, strokeWidth, translateX = 0, skewX = 0, accent } = Astro.props;
+const transform = translateX || skewX ? `translate(${translateX} 0) skewX(${skewX})` : undefined;
+const patternTransform = transform ? `skewX(${-skewX}) translate(${-translateX} 0)` : undefined;
+const layers = [{ path: shape, stroke: strokeWidth, color: 'currentColor' }];
+if (accent) layers.push({ path: accent, stroke: pitch * 1.25, color: 'var(--orange)' });
+---
+<div class:list={['dot-field', className]} aria-hidden="true">
+  <canvas class="dot-disturbance" hidden></canvas>
+  <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMaxYMid meet">
+    <defs>
+      {layers.map(({ color }, i) => (
+        <pattern id={`${id}-dots-${i}`} width={pitch} height={pitch} patternUnits="userSpaceOnUse" patternTransform={patternTransform}>
+          <circle cx={pitch * 2 / 5} cy={pitch * 2 / 5} r={pitch * (.82 / 3)} fill={color} />
+        </pattern>
+      ))}
+    </defs>
+    {layers.map(({ path, stroke }, i) => {
+      const dots = `url(#${id}-dots-${i})`;
+      return <path d={path} transform={transform} fill={stroke ? 'none' : dots} stroke={stroke ? dots : undefined} stroke-width={stroke} stroke-linecap="round" />;
+    })}
+  </svg>
+  <div class="dot-target"></div>
+</div>

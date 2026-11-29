@@ -3,6 +3,7 @@ import release from '../../../../package.json';
 import helloPacket from '../../../../examples/missions/hello-uh/mission.yaml?raw';
 import proof from '../assets/landing-proof.json';
 import inter from '../assets/fonts/inter-landing.woff2?url';
+import DotField from '../components/DotField.astro';
 import '../styles/landing.css';
 import '../styles/landing-motion.css';
 
@@ -138,20 +139,18 @@ const checks = [
               <div class="run-code">
                 <canvas class="run-ink" aria-hidden="true" hidden></canvas>
                 <pre><code><span class="code-key">&#123;</span>{'\n'}{runFields.map(([key, value], i) => <Fragment>{'  '}<span class="code-key">{JSON.stringify(key)}:</span> <span class:list={[key === 'status' && 'result-value']}>{JSON.stringify(value)}</span>{i < runFields.length - 1 ? ',' : ''}{'\n'}</Fragment>)}<span class="code-key">&#125;</span></code></pre>
-                <svg class="run-relief" viewBox="0 0 320 128" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
-                  <defs>
-                    <path id="run-relief-profile" pathLength="1" d="M29 30v42a27 27 0 0 0 54 0V30m43 0v69m0-35h60m0-34v69" />
-                  </defs>
-                  <g transform="translate(52 0) skewX(-10)" fill="none" stroke-linecap="round">
-                    {[38, 33, 28, 24, 20, 16, 12, 8].map((width, i) => (
-                      <Fragment>
-                        <use href="#run-relief-profile" stroke={i % 4 === 0 ? 'var(--ice)' : '#8796b3'} stroke-width={width} />
-                        <use href="#run-relief-profile" stroke="var(--panel)" stroke-width={width - (i % 4 === 0 ? 2.1 : 1.1)} />
-                      </Fragment>
-                    ))}
-                    <use class="run-relief-trace" href="#run-relief-profile" stroke="var(--orange)" stroke-width="1.15" />
-                  </g>
-                </svg>
+                <DotField
+                  id="hero-uh"
+                  class="run-mark"
+                  width={320}
+                  height={128}
+                  pitch={5}
+                  strokeWidth={38}
+                  translateX={52}
+                  skewX={-10}
+                  shape="M29 30v42a27 27 0 0 0 54 0V30m43 0v69m0-35h60m0-34v69"
+                  accent="M29 30v22m97-22v22m0 12h23m37-34v22"
+                />
               </div>
             </figure>
             <dl class="spec-strip">
@@ -306,13 +305,13 @@ const checks = [
     <footer class="footer">
       <div class="wrap footer-inner">
         <span>Ultimate Harness · Agentic Engineering Agency</span>
-        <div class="dot-mark" aria-hidden="true">
-          <svg viewBox="0 0 136 62" width="136" height="62">
-            <defs><pattern id="terminal-dots" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".82" fill="currentColor" /></pattern></defs>
-            <path d="M10 15h10v27q0 6 7 6h15V15h10v42H27Q10 57 10 42zM76 5h10v27h30V5h10v52h-10V41H86v16H76z" fill="url(#terminal-dots)" />
-          </svg>
-          <canvas class="dot-disturbance" aria-hidden="true" hidden></canvas>
-        </div>
+        <DotField
+          id="footer-uh"
+          class="dot-mark"
+          width={136}
+          height={62}
+          shape="M10 15h10v27q0 6 7 6h15V15h10v42H27Q10 57 10 42zM76 5h10v27h30V5h10v52h-10V41H86v16H76z"
+        />
         <nav aria-label="Footer navigation">
           <a class="text-link" href="/start/mental-model/">Docs</a>
           <a class="text-link" href={github}>GitHub</a>
