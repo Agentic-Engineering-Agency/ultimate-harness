@@ -248,52 +248,61 @@ const checks = [
         </div>
       </section>
 
-      <section class="scene start" id="start" aria-labelledby="start-title">
-        <img class="start-field" src={quickstartField} width="1600" height="960" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-        <div class="wrap scene-inner">
-          <p class="index"><span>04 / Quickstart</span><span>npm stable · {stable}</span></p>
-          <h2 id="start-title">Your first<br />verified mission.</h2>
-          <p class="lede">Bun, Node 20+, Git and curl. Verify a shell-written file without agent credentials.</p>
-          <div class="install-block" data-terminal data-copy-block>
-            <div class="file-label"><span>Shell · hello-uh</span><button type="button" class="key primary copy" hidden data-copy>Copy install</button></div>
-            <code class="install-command" data-copy-source>{install}</code>
-            <span class="sr-only" role="status" data-copy-status></span>
-            <div class="terminal-controls" hidden>
-              {proof.commands.map((record, i) => <button type="button" class="text-link" data-run-command={i}>{record.label}</button>)}
+      <section class="scene start" aria-labelledby="start-title">
+        <div class="start-stage" aria-hidden="true">
+          <div class="start-ground">
+            <img class="start-field" src={quickstartField} width="1600" height="960" alt="" loading="lazy" decoding="async" fetchpriority="low" />
+          </div>
+          <div class="wrap start-stage-label"><p class="index">04 / Quickstart</p></div>
+        </div>
+        <div class="start-content" id="start">
+          <div class="wrap scene-inner">
+            <p class="index"><span>04 / Quickstart</span><span>npm stable · {stable}</span></p>
+            <div class="start-copy">
+              <h2 id="start-title">Your first<br />verified mission.</h2>
+              <p class="lede">Bun, Node 20+, Git and curl. Verify a shell-written file without agent credentials.</p>
             </div>
-            <pre class="terminal-output" data-terminal-output tabindex="0" aria-label="Recorded terminal output">{proof.commands[0].output}</pre>
-            <form class="terminal-prompt" data-terminal-form hidden>
-              <span aria-hidden="true">$</span>
-              <input type="text" name="command" value={proof.commands[0].command} aria-label="Replay a recorded UH command" autocomplete="off" autocapitalize="none" spellcheck="false" />
-              <button class="key" type="submit">Run</button>
-            </form>
-            <p class="terminal-note">Recorded in UH {proof.version}. Replays local output; the marker was written by the shell.</p>
-            <span class="sr-only" role="status" data-terminal-status></span>
-            {proof.commands.map((record) => <template data-terminal-record data-command={record.command} data-label={record.label}>{record.output}</template>)}
-          </div>
-          <div class="start-links">
-            <details class="paste-start">
-              <summary>Paste the walkthrough</summary>
-              <div class="install-block"><pre><code>{quickstart}</code></pre></div>
-            </details>
-            <details class="agent-start">
-              <summary>Run with Codex</summary>
-              <p>Install UH first. With the Codex CLI installed and signed in, paste these commands to run a mission in a fresh Git directory. This walkthrough skips UH’s worktree and uses your Codex account.</p>
-              <div class="install-block" data-copy-block>
-                <div class="file-label"><span>Shell · m1-example</span><button type="button" class="key copy" hidden data-copy>Copy Codex run</button></div>
-                <pre><code>{codexStart}</code></pre>
-                <span class="sr-only" role="status" data-copy-status></span>
+            <div class="install-block" data-terminal data-copy-block>
+              <div class="file-label"><span>Shell · hello-uh</span><button type="button" class="key primary copy" hidden data-copy>Copy install</button></div>
+              <code class="install-command" data-copy-source>{install}</code>
+              <span class="sr-only" role="status" data-copy-status></span>
+              <div class="terminal-controls" hidden>
+                {proof.commands.map((record, i) => <button type="button" class="text-link" data-run-command={i}>{record.label}</button>)}
               </div>
-              <a class="text-link jump" href="/start/install/#first-mission">Read the first-run guide <span aria-hidden="true">↗</span></a>
-            </details>
-            <a class="text-link jump" href={example}>Read the example <span aria-hidden="true">↗</span></a>
+              <pre class="terminal-output" data-terminal-output tabindex="0" aria-label="Recorded terminal output">{proof.commands[0].output}</pre>
+              <form class="terminal-prompt" data-terminal-form hidden>
+                <span aria-hidden="true">$</span>
+                <input type="text" name="command" value={proof.commands[0].command} aria-label="Replay a recorded UH command" autocomplete="off" autocapitalize="none" spellcheck="false" />
+                <button class="key" type="submit">Run</button>
+              </form>
+              <p class="terminal-note">Recorded in UH {proof.version}. Replays local output; the marker was written by the shell.</p>
+              <span class="sr-only" role="status" data-terminal-status></span>
+              {proof.commands.map((record) => <template data-terminal-record data-command={record.command} data-label={record.label}>{record.output}</template>)}
+            </div>
+            <div class="start-links">
+              <details class="paste-start">
+                <summary>Paste the walkthrough</summary>
+                <div class="install-block"><pre><code>{quickstart}</code></pre></div>
+              </details>
+              <details class="agent-start">
+                <summary>Run with Codex</summary>
+                <p>Install UH first. With the Codex CLI installed and signed in, paste these commands to run a mission in a fresh Git directory. This walkthrough skips UH’s worktree and uses your Codex account.</p>
+                <div class="install-block" data-copy-block>
+                  <div class="file-label"><span>Shell · m1-example</span><button type="button" class="key primary copy" hidden data-copy>Copy Codex run</button></div>
+                  <pre><code>{codexStart}</code></pre>
+                  <span class="sr-only" role="status" data-copy-status></span>
+                </div>
+                <a class="text-link jump" href="/start/install/#first-mission">Read the first-run guide <span aria-hidden="true">↗</span></a>
+              </details>
+              <a class="text-link jump" href={example}>Read the example <span aria-hidden="true">↗</span></a>
+            </div>
+            <noscript>
+              <details class="paste-start">
+                <summary>Read the recorded commands</summary>
+                {proof.commands.slice(1).map(record => <div class="install-block"><div class="file-label">{record.label}</div><pre><code>{`$ ${record.command}\n${record.output}`}</code></pre></div>)}
+              </details>
+            </noscript>
           </div>
-          <noscript>
-            <details class="paste-start">
-              <summary>Read the recorded commands</summary>
-              {proof.commands.slice(1).map(record => <div class="install-block"><div class="file-label">{record.label}</div><pre><code>{`$ ${record.command}\n${record.output}`}</code></pre></div>)}
-            </details>
-          </noscript>
         </div>
       </section>
 

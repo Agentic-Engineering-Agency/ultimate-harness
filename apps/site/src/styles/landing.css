@@ -245,7 +245,7 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
 .evidence-foot { align-items: center; }
 .evidence-foot p { max-width: 57ch; font-size: .9375rem; color: var(--muted); }
 
-.runtimes { background: var(--forge); }
+.runtimes { background: var(--forge); border-bottom-color: var(--forge); }
 .adapter-list { display: grid; grid-auto-flow: column; grid-template: repeat(5, auto) / repeat(2, minmax(0, 1fr)); gap: 3px; list-style: none; padding: 0; margin: 0; }
 .adapter-list li { display: grid; grid-template-columns: 2ch minmax(0, 1fr) max-content; align-items: center; gap: 4px clamp(8px, 1.3vw, 22px); padding: 8px clamp(10px, 1.4vw, 22px); min-height: clamp(56px, 7.6vh, 89px); border: 1px solid var(--rule); border-inline-start: 2px solid #8796b3; background: var(--panel); }
 .adapter-number, .adapter-meta { color: var(--muted); font: .75rem/1.35 var(--mono); }
@@ -255,16 +255,13 @@ h2 { font-size: clamp(3.3rem, min(8.5vw, 14vh), 8.4rem); line-height: .88; lette
 .adapter-meta small { display: block; color: var(--ice); font-size: inherit; }
 
 .start { --focus: var(--forge); position: relative; isolation: isolate; overflow: clip; background: var(--orange); color: var(--forge); }
-.start-field, .start::after { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.start-field { z-index: -2; }
+.start-stage, .start-ground, .start-field, .start-ground::after { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.start-stage { z-index: -1; }
+.start-stage-label { display: none; }
 img.start-field { object-fit: cover; object-position: 72% center; }
-.start:has(canvas.start-field:not([hidden]))::after {
-  content: '';
-  z-index: -1;
-  background-image: var(--field-grain);
-}
 .start .scene-inner { gap: clamp(10px, 2vh, 22px); }
 .start :is(.index, .lede, .agent-start p) { color: inherit; }
+.start-copy { display: flex; flex-direction: column; gap: inherit; width: fit-content; max-width: 100%; }
 .install-block { border: 1px solid var(--rule); background: var(--panel); }
 .start .install-block { --focus: var(--ice); --muted: var(--ice); color: var(--ink); }
 .start [data-terminal] {

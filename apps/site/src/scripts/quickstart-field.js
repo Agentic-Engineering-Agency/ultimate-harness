@@ -13,22 +13,57 @@ precision highp float;
 in vec2 uv;
 out vec4 color;
 uniform vec4 crop;
-uniform vec2 orbit;
+uniform float uReveal;
+uniform vec2 pxPerSample;
+uniform float cssHeight;
+uniform float pitch;
+uniform vec3 origin; // x/y position and distance to the farthest corner
+
+float hash(vec2 p) {
+  vec3 h = fract(p.xyx * .1031);
+  h += dot(h, h.yzx + 33.33);
+  return fract((h.x + h.y) * h.z);
+}
+
+float valueNoise(vec2 p) {
+  vec2 cell = floor(p), t = fract(p);
+  t = t * t * (3. - 2. * t);
+  return mix(mix(hash(cell), hash(cell + vec2(1., 0.)), t.x),
+    mix(hash(cell + vec2(0., 1.)), hash(cell + 1.), t.x), t.y);
+}
+
+const vec3 forge = vec3(14., 15., 23.) / 255.;
+const vec3 orange = vec3(255., 138., 64.) / 255.;
+const vec3 ice = vec3(212., 226., 255.) / 255.;
 
 void main() {
+  float mask = 1.;
+  vec2 px = gl_FragCoord.xy * pxPerSample;
+  px.y = cssHeight - px.y;
+  if (uReveal < 1.) {
+    vec2 grid = px / pitch - .5;
+    vec2 cell = floor(grid + .5);
+    vec2 center = (cell + .5) * pitch;
+    float radial = min(1., length(center - origin.xy) / origin.z);
+    float delay = radial * .53 + valueNoise(cell * .23 + 11.) * .045;
+    float t = clamp((uReveal - delay) / .35, 0., 1.);
+    // Seed a legible circle before widening it enough to cover square-cell corners.
+    float radius = .21 * smoothstep(0., .105, t) + .65 * smoothstep(0., 1., t);
+    float d = length(grid - cell);
+    float aa = clamp(.5 * fwidth(d), .015, .07);
+    mask = (1. - smoothstep(radius - aa, radius + aa, d)) * smoothstep(0., .10, t);
+    if (mask == 0.) { color = vec4(forge, 1.); return; }
+  }
   vec2 p = crop.xy + uv * crop.zw;
   float y = p.y - .5;
   // The crest bends and changes pitch as it rolls across the warm side of the fold.
-  float bend = sin(5.4 * p.y + 1.45 * orbit.x);
-  float crest = .75 - .43 * orbit.y - .52 * y + .34 * y * y + .075 * bend;
-  float across = (p.x - crest) / (.17 + .09 * p.y + .025 * orbit.x);
+  float bend = sin(5.4 * p.y + 1.45);
+  float crest = .75 - .52 * y + .34 * y * y + .075 * bend;
+  float across = (p.x - crest) / (.195 + .09 * p.y);
   float distance = abs(across);
 
-  const vec3 forge = vec3(14., 15., 23.) / 255.;
   const vec3 red = vec3(245., 101., 32.) / 255.;
-  const vec3 orange = vec3(255., 138., 64.) / 255.;
   const vec3 lilac = vec3(224., 173., 213.) / 255.;
-  const vec3 ice = vec3(212., 226., 255.) / 255.;
   float shoulder = smoothstep(-.9, 1.5, across + .48 * bend + .42 * y);
   vec3 silk = mix(red, orange, shoulder);
   float trough = 1. - smoothstep(.12, .96, abs(across + 1.68 + .40 * bend));
@@ -38,11 +73,9 @@ void main() {
   silk = mix(silk, lilac, hem);
   float sheen = 1. - smoothstep(.06, .53, distance);
   silk = mix(silk, mix(ice, vec3(.98, .97, 1.), .28 + .34 * p.y), sheen);
-  color = vec4(silk, 1.);
+  color = vec4(mix(forge, silk, mask), 1.);
 }`;
 
-const frameInterval = 1000 / 30;
-const cycle = 26_000;
 // Match the baked frame and its CSS object-position when cropping to cover.
 const fieldAspect = 1600 / 960;
 const fieldAnchor = .72;
@@ -86,10 +119,15 @@ function makeProgram(gl) {
   gl.deleteProgram(program);
 }
 
-/** @param {HTMLElement} section */
-function mountQuickstartField(section) {
-  const still = section.querySelector('img.start-field');
-  if (!still) return;
+/** @typedef {{ width: number, height: number, pitch: number }} DotGeometry */
+/** @typedef {{ paint: (reveal: number, geometry: DotGeometry) => void, stop: () => void }} QuickstartField */
+
+/**
+ * @param {HTMLElement} ground
+ * @param {() => void} onLost
+ * @returns {QuickstartField | undefined}
+ */
+export function mountQuickstartField(ground, onLost) {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', {
     alpha: false, antialias: false, depth: false, stencil: false,
@@ -112,26 +150,33 @@ function mountQuickstartField(section) {
   const program = linked;
   gl.useProgram(program);
   const crop = gl.getUniformLocation(program, 'crop');
-  const orbit = gl.getUniformLocation(program, 'orbit');
+  const uReveal = gl.getUniformLocation(program, 'uReveal');
+  const pxPerSample = gl.getUniformLocation(program, 'pxPerSample');
+  const cssHeight = gl.getUniformLocation(program, 'cssHeight');
+  const pitchUniform = gl.getUniformLocation(program, 'pitch');
+  const origin = gl.getUniformLocation(program, 'origin');
   canvas.className = 'start-field';
   canvas.setAttribute('aria-hidden', 'true');
   canvas.hidden = true;
   grain ??= grainTile();
-  if (grain) section.style.setProperty('--field-grain', grain);
-  still.after(canvas);
+  if (grain) ground.style.setProperty('--field-grain', grain);
+  ground.append(canvas);
 
-  const listeners = new AbortController();
-  const options = { signal: listeners.signal };
-  let visible = false, dirty = true;
-  let width = 0, height = 0;
-  let raf = 0, last = 0, elapsed = 0;
+  /** @type {DotGeometry | undefined} */
+  let previousGeometry;
+  let lastReveal = -1;
 
-  /** @param {number} now */
-  function frame(now) {
-    raf = requestAnimationFrame(frame);
-    if ((last && now - last < frameInterval) || !width || !height) return;
-    if (dirty) {
-      const scale = .5 * Math.min(devicePixelRatio, 1);
+  /**
+   * @param {number} reveal
+   * @param {DotGeometry} geometry
+   */
+  function paint(reveal, geometry) {
+    const { width, height, pitch } = geometry;
+    const progress = reveal < .9 ? reveal : 1;
+    const scale = .5;
+    const resized = geometry !== previousGeometry;
+    if (!resized && progress === lastReveal) return;
+    if (resized) {
       const w = Math.max(1, Math.round(width * scale));
       const h = Math.max(1, Math.round(height * scale));
       if (canvas.width !== w) canvas.width = w;
@@ -140,66 +185,35 @@ function mountQuickstartField(section) {
       const ratio = width / height / fieldAspect;
       const x = Math.min(1, ratio), y = Math.min(1, 1 / ratio);
       gl.uniform4f(crop, (1 - x) * fieldAnchor, (1 - y) * .5, x, y);
-      dirty = false;
+      gl.uniform2f(pxPerSample, width / w, height / h);
+      gl.uniform1f(cssHeight, height);
+      gl.uniform1f(pitchUniform, pitch);
+      gl.uniform3f(origin, width * .5, height * .57, Math.hypot(width * .5, height * .57));
+      previousGeometry = geometry;
     }
-    if (last) elapsed = (elapsed + now - last) % cycle;
-    last = now;
-    const angle = elapsed * (2 * Math.PI / cycle);
-    gl.uniform2f(orbit, Math.cos(angle), Math.sin(angle));
+    lastReveal = progress;
+    gl.uniform1f(uReveal, progress);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (canvas.hidden) canvas.hidden = false;
-  }
-
-  function sync() {
-    if (visible && !document.hidden) {
-      if (!raf) raf = requestAnimationFrame(frame);
-    } else {
-      cancelAnimationFrame(raf);
-      raf = last = 0;
+    if (canvas.hidden) {
+      canvas.hidden = false;
+      ground.dataset.fieldLive = '';
     }
   }
 
-  const resize = new ResizeObserver(([{ contentRect }]) => {
-    ({ width, height } = contentRect);
-    dirty = true;
-  });
-  const intersection = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  });
   function stop() {
-    if (listeners.signal.aborted) return;
-    listeners.abort();
-    resize.disconnect();
-    intersection.disconnect();
-    cancelAnimationFrame(raf);
+    canvas.removeEventListener('webglcontextlost', lost);
     canvas.remove();
+    delete ground.dataset.fieldLive;
+    ground.style.removeProperty('--field-grain');
     if (!gl.isContextLost()) {
       gl.deleteProgram(program);
       release();
     }
   }
-  document.addEventListener('visibilitychange', sync, options);
-  canvas.addEventListener('webglcontextlost', stop, options);
-  resize.observe(section);
-  intersection.observe(section);
-  return stop;
-}
-
-const section = document.querySelector('#start');
-if (section instanceof HTMLElement) {
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  const connection = /** @type {Navigator & { connection?: EventTarget & { saveData?: boolean } }} */ (navigator).connection;
-  /** @type {(() => void) | undefined} */
-  let stop;
-  const syncPreferences = () => {
-    if (motion.matches && !connection?.saveData) stop ??= mountQuickstartField(section);
-    else {
-      stop?.();
-      stop = undefined;
-    }
-  };
-  motion.addEventListener('change', syncPreferences);
-  connection?.addEventListener('change', syncPreferences);
-  syncPreferences();
+  function lost() {
+    stop();
+    onLost();
+  }
+  canvas.addEventListener('webglcontextlost', lost);
+  return { paint, stop };
 }

@@ -1,9 +1,10 @@
 import Lenis from 'lenis';
 import { startInk } from './landing-ink';
 import quickstartFieldUrl from './quickstart-field.js?url&no-inline';
+import type * as FieldModule from './quickstart-field.js';
 
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-let fieldRequested = false;
+let fieldModule: Promise<typeof FieldModule> | undefined;
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const clamp = (p: number) => Math.min(1, Math.max(0, p));
@@ -118,6 +119,16 @@ function startMotion(signal: AbortSignal) {
   const header = get('.header');
   const releaseFocus = get('.release-focus');
   const start = get('.start');
+  const ground = get('.start-ground');
+  const stage = get('.start-stage');
+  const content = get('.start-content');
+  const narrow = matchMedia('(max-width: 700px)');
+  const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
+  let field: FieldModule.QuickstartField | undefined;
+  let fieldAttempt = 0, approaching = false;
+  let geometry: FieldModule.DotGeometry;
+  let runway = 1, startY = 0, startEnd = 0, lastReveal = -1;
+  start.dataset.scrub = 'closed';
   const lenis = new Lenis({ lerp: 0.14, syncTouch: false, autoRaf: false, anchors: false });
   let raf = 0, lastTime = 0, clock = 1, dirty = true;
   let height = 0, lifeY = 0, lastBloom = -1;
@@ -126,7 +137,30 @@ function startMotion(signal: AbortSignal) {
     const y = scrollY;
     height = innerHeight;
     lifeY = lifecycle.getBoundingClientRect().top + y;
+    const box = start.getBoundingClientRect();
+    startY = box.top + y;
+    startEnd = startY + box.height;
+    runway = content.offsetTop;
+    geometry = { width: stage.clientWidth, height: stage.clientHeight, pitch: narrow.matches ? 20 : 28 };
+    start.style.setProperty('--dot-pitch', `${geometry.pitch}px`);
     dirty = false;
+  }
+
+  function prepareField() {
+    const attempt = ++fieldAttempt;
+    if (connection?.saveData) {
+      field?.stop();
+      lastReveal = -1;
+      field = undefined;
+      schedule();
+    } else if (approaching && !field) {
+      fieldModule ??= import(/* @vite-ignore */ quickstartFieldUrl);
+      void fieldModule.then(({ mountQuickstartField }) => {
+        if (signal.aborted || attempt !== fieldAttempt) return;
+        field = mountQuickstartField(ground, () => { field = undefined; lastReveal = -1; schedule(); });
+        schedule();
+      }, () => { /* The still remains visible if the lazy module cannot load. */ });
+    }
   }
 
   function frame(now: number) {
@@ -136,6 +170,23 @@ function startMotion(signal: AbortSignal) {
     lenis.raf(clock);
     if (dirty) measure();
     const y = scrollY;
+    const reveal = clamp((y - startY) / runway);
+    if (reveal !== lastReveal) {
+      const entry = approach(reveal, .8, 1);
+      const label = Math.min(approach(reveal, 0, .07), approach(reveal, .86, .76));
+      const stow = Math.min(approach(reveal, .04, .2), approach(reveal, .91, .76));
+      const state = reveal === 0 ? 'closed' : reveal < .9 ? 'partial' : 'open';
+      if (start.dataset.scrub !== state) start.dataset.scrub = state;
+      if (state === 'partial' && !field) ground.style.setProperty('--start-reveal', String(reveal));
+      start.style.setProperty('--start-entry', String(entry));
+      start.style.setProperty('--start-lift', `${entry > 0 ? (reveal - 1) * runway : 0}px`);
+      start.style.setProperty('--start-label', String(label));
+      ground.style.setProperty('--start-grain', String(.75 * approach(reveal, .9, .96)));
+      header.style.setProperty('--start-header', `${-100 * stow}%`);
+      lastReveal = reveal;
+    }
+    if (field && reveal > 0 && y < startEnd && !document.hidden) field.paint(reveal, geometry);
+
     const edge = lifeY - y;
     const bloom = approach(edge, height * .94, height * .28);
     if (bloom !== lastBloom) {
@@ -154,21 +205,21 @@ function startMotion(signal: AbortSignal) {
   const resize = new ResizeObserver(() => { dirty = true; schedule(); });
   resize.observe(document.body);
   resize.observe(hero);
+  resize.observe(start);
+  resize.observe(stage);
   window.addEventListener('scroll', schedule, { passive: true, signal });
   window.addEventListener('wheel', schedule, { passive: true, capture: true, signal });
-  window.addEventListener('resize', () => { dirty = true; schedule(); }, { passive: true, signal });
+  window.addEventListener('resize', () => { dirty = true; lastReveal = -1; schedule(); }, { passive: true, signal });
+  document.addEventListener('visibilitychange', schedule, { signal });
 
-  const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
   const warmField = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting || connection?.saveData) return;
+    if (!entry.isIntersecting) return;
     warmField.disconnect();
-    fieldRequested = true;
-    const script = document.createElement('script');
-    script.type = 'module';
-    script.src = quickstartFieldUrl;
-    document.head.append(script);
+    approaching = true;
+    prepareField();
   }, { rootMargin: `${innerHeight}px 0px` });
-  if (!fieldRequested && !connection?.saveData) warmField.observe(start);
+  warmField.observe(start);
+  connection?.addEventListener('change', prepareField, { signal });
   const deal = new IntersectionObserver(([entry]) => {
     if (!entry || entry.intersectionRatio < .45) return;
     deal.disconnect();
@@ -207,11 +258,16 @@ function startMotion(signal: AbortSignal) {
     cancelAnimationFrame(raf);
     resize.disconnect();
     warmField.disconnect();
+    field?.stop();
+    delete start.dataset.scrub;
+    start.removeAttribute('style');
+    ground.removeAttribute('style');
     deal.disconnect();
     focus.disconnect();
     touchReveal.disconnect();
     lenis.destroy();
     delete header.dataset.float;
+    header.style.removeProperty('--start-header');
     delete hero.dataset.intro;
     delete cardList.dataset.fanning;
     delete releaseFocus.dataset.focusing;
