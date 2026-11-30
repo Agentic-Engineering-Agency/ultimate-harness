@@ -32,7 +32,7 @@ Every id below is `.v0`, which promises nothing about compatibility. Freezing th
 | `.harness/hive/items.yaml`, `facts.ndjson`, `claims.ndjson` | `src/schema/hive.ts` (no version literal yet) | Only the controller writes. Facts are hash-chained, cite evidence inside the project and carry a controller `mac`; only facts with a valid `mac` reach worker prompts. |
 | `.harness/worker-admission/reservations/` | `uh.reservation.v0` (`src/schema/runtime-resources.ts`) | Memory reservations held by admitted workers. |
 | `.harness/ledger/interventions.ndjson` | `uh.intervention.v0` | Hash-chained. Steer, kill, review, settlement and replace events are recorded automatically. |
-| `.harness/land/decisions.ndjson` | land decision lines | Hash-chained record of every `uh land`. Appends to this file, the hive facts and the ledger hold a `<file>.lock`. |
+| `.harness/land/decisions.ndjson` | land decision lines | Hash-chained index of `uh land` review overrides: each `--accept-review` writes a `<stamp>-decision.json` receipt and appends its path and sha256 here. Ordinary lands write no entry. Appends to this file, the hive facts and the ledger hold a `<file>.lock`. |
 | `.harness/queue/<id>/state.json` | `uh.queue.v0` (the queue input file has no version literal) | `uh queue run` state, resumable. |
 | `.harness/notifications/deliveries.ndjson` | delivery lines | Every notification attempt. |
 | a `--post-checks` file (anywhere) | `uh.post-checks.v0` (`src/schema/post-checks.ts`), or a bare list | Checks graded after a run that the agent never sees. |

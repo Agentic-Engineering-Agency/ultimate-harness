@@ -21,7 +21,7 @@ Every stage is a short CLI invocation that reads and writes files under `.harnes
    |
  uh mission review-prepare / review-collect          -> review-*.json           (v0.11)
    |
- uh land  (worker branches)  or  uh promote          -> land/decisions.ndjson, promotion.yaml
+ uh land  (worker branches)  or  uh promote          -> target commit (+ land/decisions.ndjson on review override), promotion.yaml
 ```
 
 ## 1. Initialize
@@ -69,4 +69,4 @@ It writes `verification.yaml` (`uh.verification-result.v0`), records passes in t
 ## 6. Promote or land
 
 - **`uh promote`** (`promote.ts`) writes `promotion.yaml` (`uh.promotion.v0`) with `--approved-by`. It refuses `promoted` unless verification passed. It records a decision and does not merge anything.
-- **`uh land`** (v0.11, `land.ts#landWorkerBranches`) actually moves code: it checks hive chain integrity, a passed verification per branch and a review bound to the branch tip; requires a clean target with `--onto` checked out; runs `land.checks` from `project.yaml` (default typecheck and test); scans for forbidden patterns; commits; builds; and fast-forwards. Any failure restores the target and every fast-forwarded checkout. The landed workers' worktrees are removed unless `--keep-worktrees`. Each decision is appended to the hash-chained `.harness/land/decisions.ndjson`.
+- **`uh land`** (v0.11, `land.ts#landWorkerBranches`) actually moves code: it checks hive chain integrity, a passed verification per branch and a review bound to the branch tip; requires a clean target with `--onto` checked out; cherry-picks the worker changes into it; runs `land.checks` from `project.yaml` (default typecheck and test); scans for forbidden patterns; commits; builds; and fast-forwards any checkouts passed with `--fast-forward`. Any failure restores the target and every fast-forwarded checkout. The landed workers' worktrees are removed unless `--keep-worktrees`. A review override (`--accept-review`) writes a decision receipt indexed in the hash-chained `.harness/land/decisions.ndjson`; ordinary lands add no entry there.

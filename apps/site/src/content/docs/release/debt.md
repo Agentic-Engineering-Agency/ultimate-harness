@@ -48,10 +48,10 @@ Measured on 2026-11-19 on the 0.11.0-rc.1 tree with this site merged on top (Lin
 | [TD-06](#td-05-td-06-td-07-documentation-site) | P1 | Docs | 117 links end in `.md`; 14 point nowhere | S | resolved in #250 |
 | [TD-07](#td-05-td-06-td-07-documentation-site) | P1 | Domain | `uh.agenticeng.app` appears nowhere; homepage and plugin assets use `.lat` | S | resolved in #250 |
 | [TD-08](#td-08-changelog-and-roadmap) | P1 | Release notes | v0.10.0 skipped; "planned v0.10.0" still promised; changelog names a missing file | S | partly resolved: the skip is recorded; the changelog still names `.harness/templates/acp-worker.yaml` |
-| [TD-09](#td-09-unpinned-dependencies) | P1 | Dependencies | `latest` for `commander`, `yaml`, `zod` in a published package; `@types/node` 25 vs `engines` 20 | S | **yes** |
+| [TD-09](#td-09-unpinned-dependencies) | P1 | Dependencies | `latest` for `commander`, `yaml`, `zod` in a published package; `@types/node` 25 vs `engines` 20 | S | resolved: caret ranges on current majors, `@types/node@^20`, Dependabot |
 | [TD-10](#td-10-td-11-ci-coverage) | P1 | CI | No `setup-node`: the Node 20 promise is never tested | S | **yes** |
 | [TD-11](#td-10-td-11-ci-coverage) | P1 | CI, Windows | 33 `win32` branches and the job guardian are untested; 12 Windows tests always skip | M | **yes, if Windows is supported** |
-| [TD-12](#td-12-no-lint-or-format) | P1 | Tooling | No linter, formatter, `noUnusedLocals`, CODEOWNERS or Dependabot | S–M | no |
+| [TD-12](#td-12-no-lint-or-format) | P1 | Tooling | No linter, formatter, `noUnusedLocals` or CODEOWNERS (Dependabot added with TD-09) | S–M | no |
 | [TD-13](#td-13-td-14-publishing) | P1 | Release | npm publish runs twice, skips the full suite, uses a long-lived token without provenance | S–M | **yes** |
 | [TD-14](#td-13-td-14-publishing) | P1 | Release | Plugin release fires on every release; plugin still 0.9.0 | S | partly resolved: plugin is 0.11.0-rc.1 and refuses a mismatched prerelease flag (#293); still fires on every release |
 | [TD-15](#td-15-old-docs-app-dependencies) | P1 | Docs deploy | Beta `nitro`, unused deps, `bun-version: latest`, `failOnError: false`, not built in PR CI | S | resolved in #250 (`apps/docs` removed) |
@@ -117,7 +117,7 @@ Mostly resolved: the changelog has one `[0.11.0-rc.1] — 2026-10-28` section th
 
 ### TD-09: unpinned dependencies
 
-`package.json` uses `latest` for `commander`, `yaml`, `zod` (runtime) and `@types/node`, `tsx`, `typescript`, `vitest` (dev); today they resolve to commander 14, yaml 2.9, zod 4.4, TypeScript 6.0, vitest 4.1, tsx 4.22 and @types/node 25. The lockfile is not published, so installers get whatever is newest. `@types/node` 25 hides Node 22+ API use from a package that promises Node 20. **Fix:** caret ranges on current majors, `@types/node@^20`, Dependabot or Renovate.
+`package.json` used `latest` for `commander`, `yaml`, `zod` (runtime) and `@types/node`, `tsx`, `typescript`, `vitest` (dev). The lockfile is not published, so installers got whatever was newest: commander 15 requires Node 22.12, so an engine-strict npm install of 0.9.0 on Node 20 now fails. `@types/node` 25 hid Node 22+ API use from a package that promises Node 20. **Resolved:** caret ranges on the current majors (commander 14, yaml 2.9, zod 4.4, TypeScript 6.0, vitest 4.1, tsx 4.22), `@types/node@^20` (the typecheck passes against it), and `.github/dependabot.yml` for weekly updates. 0.9.0 itself stays unpinned; the fix ships with the next release.
 
 ### TD-10, TD-11: CI coverage
 
@@ -125,7 +125,7 @@ Mostly resolved: the changelog has one `[0.11.0-rc.1] — 2026-10-28` section th
 
 ### TD-12: no lint or format
 
-No ESLint, Biome, Prettier, oxlint or `.editorconfig`; `tsconfig.json` sets only `strict`. **Fix:** Biome lint and format in CI, `noUnusedLocals`, CODEOWNERS, Dependabot.
+No ESLint, Biome, Prettier, oxlint or `.editorconfig`; `tsconfig.json` sets only `strict`. **Fix:** Biome lint and format in CI, `noUnusedLocals`, CODEOWNERS. Dependabot was added with TD-09.
 
 ### TD-13, TD-14: publishing
 

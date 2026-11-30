@@ -1,0 +1,23 @@
+# Dependencies are pinned to caret ranges on their current majors (TD-09).
+# Dependabot proposes updates weekly so the pins do not go stale; majors arrive
+# as separate PRs because they can change the Node floor in `engines`.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: bun
+    directory: /apps/site
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
