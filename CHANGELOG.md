@@ -6,9 +6,16 @@ Issues are tracked in [Linear](https://linear.app/agenticengineering-agency/team
 
 ## [Unreleased]
 
+### Fixed
+
+- **Pinned dependencies (TD-09).** `commander`, `yaml`, `zod` and the dev tools moved from `latest` to caret ranges on their current majors, and `@types/node` to `^20` to match `engines`. `commander: latest` had started resolving to 15, which requires Node 22.12. Dependabot now proposes weekly updates.
+- **`LICENSE`.** The repository now carries the MIT license text it declares in `package.json`.
+- **`hello-uh` example.** The check requires a line that is exactly `hello-uh-ok` (`grep -qx`), matching its description; the README shows the real `uh verify` output and the adapter step a dry-run needs.
+- **`uh land` docs.** Lifecycle, teams and artifacts pages describe the cherry-pick and say that `.harness/land/decisions.ndjson` indexes only review overrides.
+
 ## [0.11.0-rc.1] — 2026-10-28
 
-The first release candidate of 0.11.0, published on npm's `next` dist-tag; `latest` stays on 0.9.0 until the final 0.11.0. It holds everything since 0.9.0; nothing after 0.9.0 has been published. 0.10.0 was prepared on `dev` in June 2026 but never tagged: it is skipped, and its changes (UH-138, UH-139 and the spec-stale fix below) ship in 0.11.0.
+The first release candidate of 0.11.0, versioned in `package.json` and intended for npm's `next` dist-tag. It is not yet tagged or published: the repository's last release tag is `v0.9.0`, and npm has only `latest`, 0.9.0. It holds everything since 0.9.0. 0.10.0 was prepared on `dev` in June 2026 but never tagged: it is skipped, and its changes (UH-138, UH-139 and the spec-stale fix below) ship in 0.11.0.
 
 ### Breaking
 

@@ -1,9 +1,9 @@
-# hello-uh — the smallest end-to-end mission for first-time adopters.
+# hello-uh — a minimal first mission for adopters.
 #
-# This packet demonstrates the full UH loop (objective -> acceptance criteria
-# with a real check_command -> verification gate) using a trivial shell check
-# that needs NO API keys, so an outsider can reach a verified mission in under
-# ten minutes. See README.md in this directory for the exact commands.
+# This packet exercises the verification part of the UH loop (objective ->
+# acceptance criterion with a real check_command -> verification gate) with a
+# shell check that needs NO API keys or agent runtime: you write the file
+# yourself and `uh verify` judges it. See README.md in this directory.
 
 schema_version: uh.mission.v0
 id: hello-uh
@@ -38,14 +38,14 @@ expected_outputs:
 
 acceptance_criteria:
   - id: hello-marker
-    description: "HELLO-UH.txt exists and contains the marker line."
-    check_command: "grep -q 'hello-uh-ok' HELLO-UH.txt"
+    description: "HELLO-UH.txt has a line that is exactly hello-uh-ok."
+    check_command: "grep -qx 'hello-uh-ok' HELLO-UH.txt"
     severity: block
 
 verification:
   required_checks:
     - name: hello-marker
-      command: "grep -q 'hello-uh-ok' HELLO-UH.txt"
+      command: "grep -qx 'hello-uh-ok' HELLO-UH.txt"
   review_gates: []
 
 capabilities: []

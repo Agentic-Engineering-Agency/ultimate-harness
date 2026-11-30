@@ -46,16 +46,17 @@ Each entry routes like `uh mission run`: a mission with a bound sandbox runs in 
 
 ## Landing: `uh land`
 
-`src/harness/land.ts#landWorkerBranches` moves verified, reviewed worker branches onto a target branch, or leaves the target untouched:
+`src/harness/land.ts#landWorkerBranches` cherry-picks verified, reviewed worker branches onto a target branch, or leaves the target untouched:
 
 1. **Gates.** Intact hive chains; a passed verification for each branch; an independent review bound to each branch's tip commit (`--accept-review` to override, recorded).
 2. **Clean target** with `--onto` checked out (#256: a target on another branch or a detached `HEAD` is refused) and its HEAD recorded.
-3. **Checks** from `project.yaml` `land.checks` (default `bun run typecheck` and `bun run test`).
-4. **Forbidden-pattern scan** on the combined diff.
-5. **Commit**, then **build** (default `bun run build`).
-6. **Fast-forward** requested checkouts.
+3. **Cherry-pick** each worker's changes into the target without committing.
+4. **Checks** from `project.yaml` `land.checks` (default `bun run typecheck` and `bun run test`).
+5. **Forbidden-pattern scan** on the combined diff.
+6. **Commit**, then **build** (default `bun run build`).
+7. **Fast-forward** requested checkouts.
 
-Any failure restores the target to the recorded HEAD and every fast-forwarded checkout (#263). Every decision is appended to the hash-chained `.harness/land/decisions.ndjson`. After a successful land the landed workers' worktrees are removed, and a team's leader once no worker is left, unless `--keep-worktrees` is passed.
+Any failure restores the target to the recorded HEAD and every fast-forwarded checkout (#263). A review override writes a decision receipt and appends it to the hash-chained `.harness/land/decisions.ndjson`; ordinary lands add no entry. After a successful land the landed workers' worktrees are removed, and a team's leader once no worker is left, unless `--keep-worktrees` is passed.
 
 ## Handbook
 
