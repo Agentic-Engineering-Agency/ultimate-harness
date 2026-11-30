@@ -1,12 +1,22 @@
 # Dependencies are pinned to caret ranges on their current majors (TD-09).
-# Dependabot proposes updates weekly so the pins do not go stale; majors arrive
-# as separate PRs because they can change the Node floor in `engines`.
+# Dependabot proposes minor and patch updates weekly so the pins do not go
+# stale. Major upgrades are done by hand: they can raise the Node floor
+# (commander 15 and vitest 5 need Node 22.12) and CI does not test the
+# promised Node 20 yet (TD-10), so a green CI run cannot catch that.
 version: 2
 updates:
   - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # 0.x: a minor release is a breaking one (0.2 -> 0.9 broke the TUI
+      # typecheck). solid-js is pinned exactly to @opentui/solid's peer.
+      - dependency-name: "@opentui/*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "solid-js"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -14,6 +24,9 @@ updates:
     directory: /apps/site
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
