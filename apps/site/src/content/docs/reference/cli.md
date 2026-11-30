@@ -3,7 +3,7 @@ title: CLI commands
 description: Every uh command and subcommand in 0.11.0-rc.1, with what it does and which are new since 0.9.0.
 ---
 
-Checked against the `.command(` registrations in `src/cli.ts` on the 0.11.0-rc.1 tree: 83 commands and subcommands, against 35 in 0.9.0. Commands marked **0.11** are new since 0.9.0; they ship in 0.11.0-rc.1 on the npm `next` tag, not in 0.9.0 on `latest`. Run `uh <command> --help` for every flag.
+Checked against the `.command(` registrations in `src/cli.ts` on the 0.11.0-rc.1 tree: 83 commands and subcommands, against 35 in 0.9.0. Commands marked **0.11** are in the 0.11.0-rc.1 source, not npm stable 0.9.0. Run `uh <command> --help` for every flag.
 
 ## Top-level commands
 

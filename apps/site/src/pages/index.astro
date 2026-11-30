@@ -1,0 +1,372 @@
+---
+import release from '../../../../package.json';
+import helloPacket from '../../../../examples/missions/hello-uh/mission.yaml?raw';
+import proof from '../assets/landing-proof.json';
+import inter from '../assets/fonts/inter-landing.woff2?url';
+import quickstartField from '../assets/quickstart-field.avif?url';
+import DotField from '../components/DotField.astro';
+import '../styles/landing.css';
+import '../styles/landing-motion.css';
+
+const brand = 'Ultimate Harness';
+const title = `${brand} — Run control for coding agents`;
+const description = 'Runtime-agnostic CLI and artifact lifecycle for planning, running, verifying and promoting agentic software work.';
+const canonical = new URL('/', Astro.site);
+const github = release.repository.url.replace(/^git\+|\.git$/g, '');
+const npm = `https://www.npmjs.com/package/${release.name}`;
+const example = `${github}/tree/main/examples/missions/hello-uh`;
+// Pin the public packet so the 0.9.0 walkthrough remains reproducible.
+const packetUrl = 'https://raw.githubusercontent.com/Agentic-Engineering-Agency/ultimate-harness/fdc7b0a/examples/missions/hello-uh/mission.yaml';
+const stable = '0.9.0';
+const install = `bun add -g ${release.name}@${stable}`;
+const quickstart = `${install} &&
+mkdir hello-uh && cd hello-uh &&
+git init -q && uh init &&
+mkdir -p .harness/missions/hello-uh &&
+curl -fsSL ${packetUrl} \\
+  -o .harness/missions/hello-uh/mission.yaml &&
+echo 'hello-uh-ok' > HELLO-UH.txt &&
+uh verify hello-uh`;
+const codexStart = `mkdir m1-example && cd m1-example &&
+git init -q && uh init &&
+uh adapter add codex && uh adapter check codex &&
+mkdir -p .harness/missions/m1-example &&
+cat > .harness/missions/m1-example/mission.yaml <<'EOF' &&
+schema_version: uh.mission.v0
+id: m1-example
+title: Example mission
+workflow_profile: spec-first-feature
+objective: Write hello-uh-ok to HELLO-UH.txt. Touch no other files.
+expected_outputs:
+  files: [HELLO-UH.txt]
+verification:
+  required_checks:
+    - name: hello-marker
+      command: grep -qx 'hello-uh-ok' HELLO-UH.txt
+EOF
+uh mission run .harness/missions/m1-example/mission.yaml \\
+  --runtime codex --no-sandbox &&
+uh verify m1-example`;
+
+const missionExcerpt = helloPacket.slice(helloPacket.indexOf('verification:'), helloPacket.indexOf('  review_gates:'));
+const packetFields = missionExcerpt.trimEnd().split('\n').map((line) => {
+  const colon = line.indexOf(':');
+  return [line.slice(0, colon + 1), line.slice(colon + 1)];
+});
+// Public evidence: tests/fixtures/runtime-turns/claude-code.ndjson, UH_RESULT for rev-b1.
+const run = {
+  mission_id: 'rev-b1',
+  run_id: '20260923T005644Z-d51338',
+  runtime: 'command-code',
+  status: 'passed',
+  exit_code: 0,
+};
+const runFields = Object.entries(run);
+const adapters = [
+  { name: 'oh-my-pi', transport: 'CLI', guard: true, capability: 'When a model is assigned, a per-run overlay pins OMP’s built-in roles to it.' },
+  { name: 'command-code', transport: 'CLI', guard: true, since: '0.11', note: 'Experimental manifest', capability: 'Persistent sessions; needs a model and a guard or permission mode.' },
+  { name: 'claude-code', transport: 'CLI', guard: true, since: '0.11', note: 'Incomplete integration', capability: 'Reads Claude Code stream-json; runs only with a mission guard.' },
+  { name: 'codex', transport: 'CLI', capability: 'Reads Codex CLI JSONL; uses Codex’s workspace-write sandbox by default.' },
+  { name: 'hermes', transport: 'CLI', capability: 'Runs Hermes Agent 0.14 or newer as a local CLI.' },
+  { name: 'pi', transport: 'CLI', capability: 'Spawns the base Pi CLI with its own process runner.' },
+  { name: 'acp', transport: 'JSON-RPC', since: '0.11', note: 'Experimental manifest', capability: 'Any ACP v1 agent over stdio; accepts its first offered permission, no UH guard.' },
+  { name: 'hermes-proxy', transport: 'HTTP', capability: 'Calls a local Hermes proxy over HTTP; the proxy handles OAuth.' },
+  { name: 'openrouter', transport: 'HTTP', capability: 'Calls OpenRouter with a key from the environment.' },
+  { name: 'anthropic', transport: 'HTTP', note: 'Experimental manifest', capability: 'Calls the Anthropic Messages API directly.' },
+];
+const stages = [
+  { title: 'Workflow profile', action: 'Sets the phases and agent roles.', file: 'workflows/*.yaml' },
+  { title: 'Mission packet', action: 'Sets the job, limits and checks.', file: 'mission.yaml' },
+  { title: 'Runtime adapter', action: 'Adapter code turns the packet into a command or API call.', file: 'adapters/*.yaml' },
+  { title: 'Supervised run', action: 'Runs the agent in a Git worktree, a clone or the project root.', file: 'events.ndjson' },
+  { title: 'Verification', action: 'Runs deterministic checks. 0.11 adds an optional model judge.', file: 'verification.yaml' },
+  { title: 'Independent review', action: '0.11, optional: a separate reviewer agent assesses the work. Its verdict is advice, not approval.', file: 'review-assessment.json' },
+  { title: 'Promote or land', action: 'uh promote records your decision. 0.11: uh land cherry-picks gated worker changes into the target.', file: 'promotion.yaml · Git commit' },
+];
+// Excerpts from npm stable's uh verify hello-uh with the marker present and wrong.
+const checks = [
+  { id: 'pass', label: 'Marker present', verdict: 'PASS', status: 'passed', exit: 0, counts: '1 passed, 0 failed, 0 blocked' },
+  { id: 'fail', label: 'Wrong marker', verdict: 'FAIL', status: 'failed', exit: 1, counts: '0 passed, 1 failed, 0 blocked' },
+];
+---
+<!doctype html>
+<html lang="en" data-type="software">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0e0f17" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin="anonymous" />
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content={brand} />
+    <meta property="og:image" content={new URL('/og.png', canonical)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main-content">Skip to content</a>
+    <header class="header">
+      <nav class="wrap header-inner" aria-label="Main navigation">
+        <a class="brand" href="/">
+          <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 2h22l6 6v22H2z" fill="none" stroke="currentColor" /><path d="M8 9v8a5 5 0 0 0 10 0V9m0 0v14m6-14v14m-6-7h6" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" /></svg>
+          <span>Ultimate Harness</span>
+        </a>
+        <div class="nav-links">
+          <details class="island">
+            <summary aria-controls="quick-panel"><span>Menu</span><span class="island-key" aria-hidden="true">+</span></summary>
+            <div class="island-panel" id="quick-panel">
+              <div class="island-install" data-copy-block>
+                <code>{install}</code>
+                <button type="button" class="key copy" data-copy hidden>Copy install</button>
+                <span class="sr-only" role="status" data-copy-status></span>
+              </div>
+              <div class="island-links">
+                <a class="text-link" href="/start/mental-model/">Mental model</a>
+                <a class="text-link" href={github}>GitHub</a>
+                <a class="text-link" href="#adapters">Adapters</a>
+              </div>
+            </div>
+          </details>
+          <a class="key primary" href="#start">Try the CLI <span aria-hidden="true">↓</span></a>
+        </div>
+      </nav>
+    </header>
+    <main id="main-content" tabindex="-1" data-pagefind-body>
+      <section class="scene hero" aria-labelledby="hero-title">
+        <div class="wrap hero-inner">
+          <p class="index hero-index"><span>uh / run control</span><span>Source v{release.version}</span></p>
+          <h1 id="hero-title"><span data-echo="Run control">Run control</span>{' '}<span data-echo="for coding agents.">for coding agents.</span></h1>
+          <div class="hero-intro">
+            <p>UH is not a coding agent. It is the control plane that runs, supervises and verifies the agents that write the code.{' '}<strong class="hero-thesis">The agent is fungible. The discipline is not.</strong></p>
+            <a class="text-link jump" href="#lifecycle">Follow the run <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="hero-artifact">
+            <figure class="run-record">
+              <figcaption><span class="run-led" aria-hidden="true"></span><code>UH_RESULT</code><span class="run-source">Run fixture · excerpt</span></figcaption>
+              <div class="run-code">
+                <canvas class="run-ink" aria-hidden="true" hidden></canvas>
+                <pre><code><span class="code-key">&#123;</span>{'\n'}{runFields.map(([key, value], i) => <Fragment>{'  '}<span class="code-key">{JSON.stringify(key)}:</span> <span class:list={[key === 'status' && 'result-value']}>{JSON.stringify(value)}</span>{i < runFields.length - 1 ? ',' : ''}{'\n'}</Fragment>)}<span class="code-key">&#125;</span></code></pre>
+                <DotField
+                  id="hero-uh"
+                  class="run-mark"
+                  width={320}
+                  height={128}
+                  pitch={5}
+                  strokeWidth={38}
+                  translateX={52}
+                  skewX={-10}
+                  shape="M29 30v42a27 27 0 0 0 54 0V30m43 0v69m0-35h60m0-34v69"
+                  accent="M29 30v22m97-22v22m0 12h23m37-34v22"
+                />
+              </div>
+            </figure>
+            <dl class="spec-strip">
+              <div><dt>Run state</dt><dd><code>.harness/</code></dd></div>
+              <div><dt>Workspace</dt><dd>Git worktree, clone or project root</dd></div>
+              <div><dt>License</dt><dd>{release.license}</dd></div>
+              <div><dt>Stable</dt><dd><a class="text-link" href={npm}>npm {stable} <span aria-hidden="true">↗</span></a></dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene lifecycle" id="lifecycle" aria-labelledby="life-title">
+        <div class="ink-hand-off" aria-hidden="true"></div>
+        <div class="wrap scene-inner">
+          <p class="index"><span>01 / Lifecycle</span><span>.harness/missions/</span></p>
+          <h2 id="life-title">From request<br />to approval.</h2>
+          <p class="lede">In 0.11, on runtimes that support it, an optional fleet policy checks the model before launch, an armed tool guard blocks recognized writes outside the configured roots, Git mutations and installs, and a configured stall timeout stops idle attempts. None of this is OS isolation.</p>
+          <div class="mission-surface">
+            <canvas class="packet-ink" aria-hidden="true" hidden></canvas>
+            <div class="mission-record">
+              <div class="file-label"><span>mission.yaml</span><span>hello-uh · excerpt</span></div>
+              <pre><code>{packetFields.map(([key, value]) => <Fragment><span class="packet-key">{key}</span><span class="packet-value">{value}</span>{'\n'}</Fragment>)}</code></pre>
+            </div>
+            <div class="timeline">
+              <ol class="stages">
+                {stages.map((stage) => <li><span class="stage-title">{stage.title}</span><span class="stage-action">{stage.action}</span><code class="stage-file">{stage.file}</code></li>)}
+              </ol>
+            </div>
+          </div>
+          <div class="evidence-foot">
+            <p>No daemon. UH writes plain YAML, JSON and NDJSON to <code>.harness/</code>. Core records use versioned Zod schemas. <code>uh status</code> reads project state from disk.</p>
+            <a class="text-link jump" href="/system/lifecycle/">Read the lifecycle <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene evidence" id="evidence" aria-labelledby="evidence-title">
+        <div class="wrap scene-inner">
+          <p class="index"><span>02 / Evidence</span><span>uh.verification-result.v0</span></p>
+          <h2 id="evidence-title">Verification<br />on disk.</h2>
+          <p class="lede">Run the checks declared in the mission. UH writes the result to disk, and a model cannot overrule a failed required check.</p>
+          <fieldset class="receipt">
+            <legend class="sr-only">Choose a recorded verification outcome</legend>
+            {checks.map((check) => <input class="sr-only receipt-switch" type="radio" name="check" id={`check-${check.id}`} checked={check.id === 'pass'} />)}
+            <div class="receipt-bar file-label">
+              <span>verification.yaml</span>
+              <div class="receipt-options">{checks.map((check) => <label for={`check-${check.id}`}>{check.label}</label>)}</div>
+            </div>
+            {checks.map((check) => (
+              <div class={`receipt-case case-${check.id}`}>
+                <div class="receipt-paper">
+                  <pre class="receipt-lines"><code><span class="code-key">mission_id:</span> hello-uh{'\n'}<span class="code-key">status:</span> {check.status}{'\n'}<span class="code-key">checks:</span>{'\n'}  - name: hello-marker{'\n'}    status: {check.status}{'\n'}    notes: "exit_code: {check.exit}"</code></pre>
+                  <div class="receipt-magnifier" aria-hidden="true" hidden><pre></pre></div>
+                  <span class="receipt-lens-ring" aria-hidden="true" hidden></span>
+                </div>
+                <div class="receipt-verdict"><span class="verdict-display" data-verdict={check.verdict} aria-hidden="true">{check.verdict}</span><code>{`$ uh verify hello-uh\n[${check.verdict}] hello-uh\nchecks: ${check.counts}`}</code></div>
+                <div class="receipt-peek" aria-hidden="true"><code>{proof.verification[check.id as 'pass' | 'fail'].split('\n').slice(0, 3).join('\n')}</code></div>
+                <details class="receipt-raw">
+                  <summary class="receipt-fold" aria-label="Raw verification.yaml"><span>YAML</span></summary>
+                  <div class="raw-paper">
+                    <div class="raw-name">verification.yaml <span>· recorded on npm {proof.version}</span></div>
+                    <pre tabindex="0" aria-label="Raw verification YAML"><code>{proof.verification[check.id as 'pass' | 'fail']}</code></pre>
+                  </div>
+                </details>
+              </div>
+            ))}
+          </fieldset>
+          <div class="evidence-foot">
+            <p>For a registered mission, UH keeps the prompt, events, runtime result and captured Git patch with each run. Review the patch before approving. <code>uh promote</code> names the approver and records the decision; it does not merge code.</p>
+            <a class="text-link jump" href="/system/artifacts/">Read the artifact map <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene runtimes" id="adapters" aria-labelledby="adapter-title">
+        <div class="wrap scene-inner">
+          <p class="index"><span>03 / Runtimes</span><span>Adapter inventory · v0.11</span></p>
+          <h2 id="adapter-title">Runtime adapters.</h2>
+          <p class="lede">Reuse your specs, mission packets and checks on any compatible adapter. Requirements, tool access and enforcement vary by runtime; the HTTP adapters return model output and do not run tools or edit your checkout.</p>
+          <ol class="adapter-list">
+            {adapters.map((adapter, i) => <li>
+              <span class="adapter-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <code class="adapter-name">{adapter.name}</code>
+              <span class="adapter-meta">{adapter.transport}{adapter.guard && ' · Guard'}{adapter.since && ` · ${adapter.since}`}{adapter.note && <small>{adapter.note}</small>}</span>
+              <span class="adapter-capability">{adapter.capability}</span>
+            </li>)}
+          </ol>
+          <div class="evidence-foot"><p>“Guard” marks the adapters that support the 0.11 UH tool guard on guarded runs. npm stable {stable} ships seven adapters, without <code>command-code</code>, <code>claude-code</code>, <code>acp</code> or the guard.</p><a class="text-link jump" href="/system/adapters/">Compare adapters <span aria-hidden="true">↗</span></a></div>
+        </div>
+      </section>
+
+      <section class="scene start" id="start" aria-labelledby="start-title">
+        <div class="start-stage" aria-hidden="true">
+          <div class="start-ground">
+            <img class="start-field" src={quickstartField} width="1600" height="960" alt="" loading="lazy" decoding="async" fetchpriority="low" />
+          </div>
+          <div class="wrap start-stage-label"><p class="index">04 / Quickstart</p></div>
+        </div>
+        <div class="start-content">
+          <div class="wrap scene-inner">
+            <p class="index"><span>04 / Quickstart</span><span>npm stable · {stable}</span></p>
+            <div class="start-copy">
+              <h2 id="start-title">Your first<br />verified mission.</h2>
+              <p class="lede"><a href="https://bun.sh/docs/installation">Bun 1.3.14+</a> with its global bin (<code>bun pm bin -g</code>) on your PATH, Node 20+, Git, curl and a POSIX shell. Verify a shell-written file without agent credentials.</p>
+            </div>
+            <div class="install-block" data-terminal data-copy-block>
+              <div class="file-label"><span>Shell · hello-uh</span><button type="button" class="key primary copy" hidden data-copy>Copy install</button></div>
+              <code class="install-command" data-copy-source>{install}</code>
+              <span class="sr-only" role="status" data-copy-status></span>
+              <div class="terminal-controls" hidden>
+                {proof.commands.map((record, i) => <button type="button" class="text-link" data-run-command={i}>{record.label}</button>)}
+              </div>
+              <pre class="terminal-output" data-terminal-output tabindex="0" aria-label="Recorded terminal output">{proof.commands[0].output}</pre>
+              <form class="terminal-prompt" data-terminal-form hidden>
+                <span aria-hidden="true">$</span>
+                <input type="text" name="command" value={proof.commands[0].command} aria-label="Replay a recorded UH command" autocomplete="off" autocapitalize="none" spellcheck="false" />
+                <button class="key" type="submit">Run</button>
+              </form>
+              <p class="terminal-note">Recorded in UH {proof.version}. Replays local output; the marker was written by the shell, and FAIL replays the check after it was changed to <code>hello-uh-wrong</code>. The Codex preview uses <code>--no-sandbox</code>: Codex works in this folder inside its own workspace-write sandbox, not a UH worktree.</p>
+              <span class="sr-only" role="status" data-terminal-status></span>
+              {proof.commands.map((record) => <template data-terminal-record data-command={record.command} data-label={record.label}>{record.output}</template>)}
+            </div>
+            <div class="start-links">
+              <details class="paste-start">
+                <summary>Paste the walkthrough</summary>
+                <div class="install-block"><pre><code>{quickstart}</code></pre></div>
+              </details>
+              <details class="agent-start">
+                <summary>Run with Codex</summary>
+                <p>This launches Codex with your account. Install and sign in to the <a href="https://github.com/openai/codex">Codex CLI</a> first; <code>uh adapter check codex</code> confirms UH can find it, not that you are signed in. The packet has one required check, so <code>uh verify</code> passes only if the agent wrote the file. <code>--no-sandbox</code> runs Codex in this throwaway folder instead of a UH worktree; use it only there.</p>
+                <div class="install-block" data-copy-block>
+                  <div class="file-label"><span>Shell · m1-example</span><button type="button" class="key primary copy" hidden data-copy>Copy Codex run</button></div>
+                  <pre><code>{codexStart}</code></pre>
+                  <span class="sr-only" role="status" data-copy-status></span>
+                </div>
+                <a class="text-link jump" href="/start/install/#first-mission">Read the first-run guide <span aria-hidden="true">↗</span></a>
+              </details>
+              <a class="text-link jump" href={example}>Read the example <span aria-hidden="true">↗</span></a>
+            </div>
+            <noscript>
+              <details class="paste-start">
+                <summary>Read the recorded commands</summary>
+                {proof.commands.slice(1).map(record => <div class="install-block"><div class="file-label">{record.label}</div><pre><code>{`$ ${record.command}\n${record.output}`}</code></pre></div>)}
+              </details>
+            </noscript>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene release" id="release" aria-labelledby="release-title">
+        <div class="wrap scene-inner">
+          <p class="index"><span>05 / Release</span><span>MIT · Open source</span></p>
+          <h2 id="release-title">Road to <span class="release-number"><span class="release-version">1.0</span><canvas class="release-grit" aria-hidden="true" hidden></canvas></span></h2>
+          <p class="lede release-focus"><span>From the project root, use </span><strong><code>uh ps</code> and <code>uh wait</code></strong><span> to list runs and wait for a selected run to settle.</span></p>
+          <div class="evidence-foot">
+            <p><code>uh steer</code> asks a supported saved session to stop and resume with your message; <code>uh kill</code> requests cancellation and reports any surviving processes. <code>uh queue run</code> launches missions after their dependencies pass, <code>uh land</code> lands verified worker changes, and the hive shares evidence-backed facts across the team. These controls are in the <code>{release.version}</code> source, not npm stable <code>{stable}</code>.</p>
+            <a class="text-link jump" href="/system/teams/">Read about run control and teams <span aria-hidden="true">↗</span></a>
+          </div>
+          <ol class="release-gates">
+            <li><span>Live acceptance</span><p>Run the candidate on both fleets and on a real project.</p></li>
+            <li><span>v1 contracts</span><p>Move the promised schemas to v1, with a path from v0.</p></li>
+            <li><span>Platform checks</span><p>Add a Node 20 CI job and a recorded Windows run.</p></li>
+          </ol>
+          <div class="start-links">
+            <a class="text-link jump" href="/release/plan/">Read the release plan <span aria-hidden="true">↗</span></a>
+            <a class="text-link jump" href={github}>View the source <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <nav class="wrap footer-docs" aria-label="Documentation index">
+        <a class="text-link" href="/start/mental-model/">Mental model</a>
+        <a class="text-link" href="/system/architecture/">Architecture map</a>
+        <a class="text-link" href="/codemap/">Code map and explorer</a>
+        <a class="text-link" href="/system/lifecycle/">Lifecycle</a>
+        <a class="text-link" href="/system/artifacts/">Artifact map</a>
+        <a class="text-link" href="/system/adapters/">Runtime adapters</a>
+        <a class="text-link" href="/release/plan/">Release plan</a>
+        <a class="text-link" href="/release/debt/">Technical debt register</a>
+      </nav>
+      <div class="wrap footer-inner">
+        <span>Ultimate Harness · Agentic Engineering Agency</span>
+        <DotField
+          id="footer-uh"
+          class="dot-mark"
+          width={136}
+          height={62}
+          shape="M10 15h10v27q0 6 7 6h15V15h10v42H27Q10 57 10 42zM76 5h10v27h30V5h10v52h-10V41H86v16H76z"
+        />
+        <nav aria-label="Footer navigation">
+          <a class="text-link" href={github}>GitHub</a>
+          <a class="text-link" href={npm}>npm</a>
+        </nav>
+      </div>
+    </footer>
+    <script>
+      import '../scripts/landing';
+      import '../scripts/landing-terminal';
+    </script>
+  </body>
+</html>

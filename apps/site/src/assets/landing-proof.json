@@ -1,0 +1,39 @@
+{
+  "version": "0.9.0",
+  "commands": [
+    {
+      "label": "Init",
+      "command": "uh init",
+      "output": "Initialized Ultimate Harness project in <workdir>\nCreated 18 directories and files.\n"
+    },
+    {
+      "label": "Add Codex",
+      "command": "uh adapter add codex",
+      "output": "[ADDED] codex\n  manifest: <workdir>/.harness/adapters/codex.yaml\n"
+    },
+    {
+      "label": "Dry-run refused",
+      "command": "uh mission dry-run .harness/missions/hello-uh/mission.yaml --runtime codex",
+      "output": "[BLOCKED] runtime preflight failed:\n  error: Mission hello-uh runtime_requirements not satisfied by \"codex\" (adapter codex): max_cost_class (premium > cheap)\n  pass --force to bypass this safety check\n"
+    },
+    {
+      "label": "Dry-run preview",
+      "command": "uh mission dry-run .harness/missions/hello-uh/mission.yaml --runtime codex --no-sandbox --force",
+      "output": "Command: codex exec --cd <workdir> --sandbox workspace-write --json --output-last-message <workdir>/.harness/missions/hello-uh/runs/20261130T160141Z-1369f1/runtime-final.txt --skip-git-repo-check # Mission: Hello UH: first verified mission\n\nProduce a HELLO-UH.txt file containing the marker `hello-uh-ok` so a first-time adopter can watch a mission go from packet to a verified change without needing any runtime credentials.\n\n## Workflow: Spec-First Feature Development\n\n### spec (architect)\nWrite technical specification\n\n### implement (developer)\nImplement according to spec\n\n### verify (reviewer)\nVerify implementation against spec\n\n## Read First\n- examples/missions/hello-uh/README.md\n\n## Expected Artifacts\n- HELLO-UH.txt\n\n## Verification Checks\n- grep -qx 'hello-uh-ok' HELLO-UH.txt\n\nExecute this mission and produce the expected artifacts.\n\n## Runtime final message\n\nAt the very end of your response, emit your one-paragraph summary inside a fenced code block tagged `uh-runtime-final-message`:\n\n```uh-runtime-final-message\n<one-paragraph summary of what you did, what changed, and any caveats>\n```\n\nThis fenced block MUST be the last block in your output. The harness extracts its content verbatim into `runtime-final.txt`.\n\nWorktree mode: true\nSession ID passthrough: false\n\n=== Rendered mission prompt ===\n# Mission: Hello UH: first verified mission\n\nProduce a HELLO-UH.txt file containing the marker `hello-uh-ok` so a first-time adopter can watch a mission go from packet to a verified change without needing any runtime credentials.\n\n## Workflow: Spec-First Feature Development\n\n### spec (architect)\nWrite technical specification\n\n### implement (developer)\nImplement according to spec\n\n### verify (reviewer)\nVerify implementation against spec\n\n## Read First\n- examples/missions/hello-uh/README.md\n\n## Expected Artifacts\n- HELLO-UH.txt\n\n## Verification Checks\n- grep -qx 'hello-uh-ok' HELLO-UH.txt\n\nExecute this mission and produce the expected artifacts.\n\n## Runtime final message\n\nAt the very end of your response, emit your one-paragraph summary inside a fenced code block tagged `uh-runtime-final-message`:\n\n```uh-runtime-final-message\n<one-paragraph summary of what you did, what changed, and any caveats>\n```\n\nThis fenced block MUST be the last block in your output. The harness extracts its content verbatim into `runtime-final.txt`.\n\n=== End mission prompt ===\n"
+    },
+    {
+      "label": "Verify PASS",
+      "command": "uh verify hello-uh",
+      "output": "[uh] WARNING: 2 mission constraint(s) are ADVISORY ONLY and are NOT enforced by the harness. Only verification.required_checks[].command and acceptance_criteria[].check_command are executed. Encode anything you need enforced as an acceptance criterion or required check.\n[PASS] hello-uh\nchecks: 1 passed, 0 failed, 0 blocked\nacceptance: 1 passed, 0 block-failed, 0 warn-failed, 0 blocked (total 1)\nartifact: <workdir>/.harness/missions/hello-uh/verification.yaml\n"
+    },
+    {
+      "label": "Verify FAIL",
+      "command": "uh verify hello-uh",
+      "output": "[uh] WARNING: 2 mission constraint(s) are ADVISORY ONLY and are NOT enforced by the harness. Only verification.required_checks[].command and acceptance_criteria[].check_command are executed. Encode anything you need enforced as an acceptance criterion or required check.\n[FAIL] hello-uh\nchecks: 0 passed, 1 failed, 0 blocked\nacceptance: 0 passed, 1 block-failed, 0 warn-failed, 0 blocked (total 1)\n  see acceptance_criteria[] in <workdir>/.harness/missions/hello-uh/verification.yaml for per-AC stdout/stderr snippets\nartifact: <workdir>/.harness/missions/hello-uh/verification.yaml\n"
+    }
+  ],
+  "verification": {
+    "pass": "schema_version: uh.verification-result.v0\nmission_id: hello-uh\nstatus: passed\nchecks:\n  - name: hello-marker\n    type: command\n    status: passed\n    command: grep -qx 'hello-uh-ok' HELLO-UH.txt\n    notes: \"exit_code: 0\"\nacceptance_criteria:\n  - id: hello-marker\n    description: HELLO-UH.txt has a line that is exactly hello-uh-ok.\n    status: passed\n    severity: block\n    check_command: grep -qx 'hello-uh-ok' HELLO-UH.txt\n    exit_code: 0\n    duration_ms: 4\n    stdout_snippet: \"\"\n    stderr_snippet: \"\"\n",
+    "fail": "schema_version: uh.verification-result.v0\nmission_id: hello-uh\nstatus: failed\nchecks:\n  - name: hello-marker\n    type: command\n    status: failed\n    command: grep -qx 'hello-uh-ok' HELLO-UH.txt\n    notes: \"exit_code: 1\"\nfindings:\n  - severity: error\n    message: \"verification check failed: hello-marker\"\n  - severity: error\n    message: \"acceptance criterion hello-marker failed (block): HELLO-UH.txt has a\n      line that is exactly hello-uh-ok.\"\nacceptance_criteria:\n  - id: hello-marker\n    description: HELLO-UH.txt has a line that is exactly hello-uh-ok.\n    status: failed\n    severity: block\n    check_command: grep -qx 'hello-uh-ok' HELLO-UH.txt\n    exit_code: 1\n    duration_ms: 4\n    stdout_snippet: \"\"\n    stderr_snippet: \"\"\n"
+  }
+}

@@ -34,7 +34,7 @@ export default defineConfig({
         {
           label: 'Start here',
           items: [
-            { label: 'What UH is', slug: 'index' },
+            { label: 'What UH is', link: '/' },
             { label: 'Install and first run', slug: 'start/install' },
             { label: 'Mental model', slug: 'start/mental-model' },
           ],
