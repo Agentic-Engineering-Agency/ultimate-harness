@@ -7,6 +7,11 @@
       "output": "Initialized Ultimate Harness project in <workdir>\nCreated 18 directories and files.\n"
     },
     {
+      "label": "Add Codex",
+      "command": "uh adapter add codex",
+      "output": "[ADDED] codex\n  manifest: <workdir>/.harness/adapters/codex.yaml\n"
+    },
+    {
       "label": "Dry-run refused",
       "command": "uh mission dry-run .harness/missions/hello-uh/mission.yaml --runtime codex",
       "output": "[BLOCKED] runtime preflight failed:\n  error: Mission hello-uh runtime_requirements not satisfied by \"codex\" (adapter codex): max_cost_class (premium > cheap)\n  pass --force to bypass this safety check\n"

@@ -52,25 +52,25 @@ const run = {
 };
 const runFields = Object.entries(run);
 const adapters = [
-  { name: 'oh-my-pi', transport: 'CLI', guard: true, capability: 'Pins model roles per run through an OMP overlay.' },
+  { name: 'oh-my-pi', transport: 'CLI', guard: true, capability: 'Pins OMP model roles to the assigned model with a per-run overlay.' },
   { name: 'command-code', transport: 'CLI', guard: true, since: '0.11', capability: 'Keeps persistent sessions and tracks process trees.' },
   { name: 'claude-code', transport: 'CLI', guard: true, since: '0.11', note: 'Incomplete integration', capability: 'Reads stream-json and guards calls with PreToolUse.' },
-  { name: 'codex', transport: 'CLI', capability: 'Streams JSONL from Codex in a workspace-write sandbox.' },
-  { name: 'hermes', transport: 'CLI', capability: 'Runs Hermes Agent through the shared process runner.' },
+  { name: 'codex', transport: 'CLI', capability: 'Reads Codex CLI JSONL; uses Codex’s workspace-write sandbox by default.' },
+  { name: 'hermes', transport: 'CLI', capability: 'Runs Hermes Agent 0.14 or newer as a local CLI.' },
   { name: 'pi', transport: 'CLI', capability: 'Spawns the base Pi CLI with its own process runner.' },
-  { name: 'acp', transport: 'JSON-RPC', since: '0.11', capability: 'Drives a headless ACP v1 agent and handles permissions.' },
-  { name: 'hermes-proxy', transport: 'HTTP', capability: 'Routes through a local Hermes proxy using OAuth.' },
+  { name: 'acp', transport: 'JSON-RPC', since: '0.11', note: 'Experimental manifest', capability: 'Speaks ACP v1 to a headless agent and answers its permission prompts.' },
+  { name: 'hermes-proxy', transport: 'HTTP', capability: 'Calls a local Hermes proxy over HTTP; the proxy handles OAuth.' },
   { name: 'openrouter', transport: 'HTTP', capability: 'Calls OpenRouter with a key from the environment.' },
   { name: 'anthropic', transport: 'HTTP', note: 'Experimental manifest', capability: 'Calls the Anthropic Messages API directly.' },
 ];
 const stages = [
-  { title: 'Workflow profile', action: 'Selects the procedure and gates.', file: 'workflows/*.yaml' },
+  { title: 'Workflow profile', action: 'Sets the phases and agent roles.', file: 'workflows/*.yaml' },
   { title: 'Mission packet', action: 'Sets the job, limits and checks.', file: 'mission.yaml' },
-  { title: 'Runtime adapter', action: 'Turns the packet into a command or API call.', file: 'adapters/*.yaml' },
-  { title: 'Supervised run', action: 'Runs the agent in a sandbox, usually a Git worktree.', file: 'events.ndjson' },
+  { title: 'Runtime adapter', action: 'Adapter code turns the packet into a command or API call.', file: 'adapters/*.yaml' },
+  { title: 'Supervised run', action: 'Runs the agent in a bound sandbox, or the project root where allowed.', file: 'events.ndjson' },
   { title: 'Verification', action: 'Runs deterministic checks. 0.11 adds an optional model judge.', file: 'verification.yaml' },
-  { title: 'Independent review', action: '0.11: a second agent grades the report against the request.', file: 'review-assessment.json' },
-  { title: 'Promote or land', action: 'Records your decision. 0.11 adds uh land to land the work.', file: 'promotion.yaml / land/decisions.ndjson' },
+  { title: 'Independent review', action: '0.11: a separate reviewer agent checks the work against the request and evidence.', file: 'review-assessment.json' },
+  { title: 'Promote or land', action: 'uh promote records your decision. 0.11: uh land fast-forwards verified worker branches.', file: 'promotion.yaml' },
 ];
 // Excerpts from npm stable's uh verify hello-uh with the marker present and wrong.
 const checks = [
@@ -93,9 +93,9 @@ const checks = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin="anonymous" />
     <meta property="og:title" content={title} />
-    <meta property="og:type" content="article" />
+    <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
-    <meta property="og:locale" content="en" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content={brand} />
     <meta property="og:image" content={new URL('/og.png', canonical)} />
@@ -135,7 +135,7 @@ const checks = [
           <p class="index hero-index"><span>uh / run control</span><span>Source v{release.version}</span></p>
           <h1 id="hero-title"><span data-echo="Run control">Run control</span>{' '}<span data-echo="for coding agents.">for coding agents.</span></h1>
           <div class="hero-intro">
-            <p>UH is a control plane for coding agents. It runs missions but does not write code.{' '}<strong class="hero-thesis">The agent is fungible. The discipline is not.</strong></p>
+            <p>UH is not a coding agent. It is the control plane that runs, supervises and verifies the agents that write the code.{' '}<strong class="hero-thesis">The agent is fungible. The discipline is not.</strong></p>
             <a class="text-link jump" href="#lifecycle">Follow the run <span aria-hidden="true">↓</span></a>
           </div>
           <div class="hero-artifact">
@@ -160,7 +160,7 @@ const checks = [
             </figure>
             <dl class="spec-strip">
               <div><dt>Run state</dt><dd><code>.harness/</code></dd></div>
-              <div><dt>Default sandbox</dt><dd>Git worktree</dd></div>
+              <div><dt>Sandbox</dt><dd>Git worktree or copy</dd></div>
               <div><dt>License</dt><dd>{release.license}</dd></div>
               <div><dt>Stable</dt><dd><a class="text-link" href={npm}>npm {stable} <span aria-hidden="true">↗</span></a></dd></div>
             </dl>
@@ -173,7 +173,7 @@ const checks = [
         <div class="wrap scene-inner">
           <p class="index"><span>01 / Lifecycle</span><span>.harness/missions/</span></p>
           <h2 id="life-title">From request<br />to approval.</h2>
-          <p class="lede">In 0.11, fleet admission checks which models can start. Where supported, the tool guard enforces write limits and route attestation checks the reported model. Stall and loop probes watch for inactivity and repeated calls.</p>
+          <p class="lede">In 0.11, an optional fleet policy decides which models may start. On runtimes with the hook, the tool guard blocks writes outside the sandbox, Git history changes and installs, and route attestation checks the reported model. Stall limits stop silent runs; a loop probe flags repeated calls.</p>
           <div class="mission-surface">
             <canvas class="packet-ink" aria-hidden="true" hidden></canvas>
             <div class="mission-record">
@@ -225,7 +225,7 @@ const checks = [
             ))}
           </fieldset>
           <div class="evidence-foot">
-            <p>Use run receipts to trace <code>diff.patch</code> back to the prompt, recorded model and sandbox. Check the verification and review records before approving. <code>uh promote</code> names the approver and records the decision; it does not merge code.</p>
+            <p>Each run keeps its prompt, event log, result and <code>diff.patch</code> together, so you can check what the agent did before approving. <code>uh promote</code> names the approver and records the decision; it does not merge code.</p>
             <a class="text-link jump" href="/system/artifacts/">Read the artifact map <span aria-hidden="true">↗</span></a>
           </div>
         </div>
@@ -235,7 +235,7 @@ const checks = [
         <div class="wrap scene-inner">
           <p class="index"><span>03 / Runtimes</span><span>Adapter inventory · v0.11</span></p>
           <h2 id="adapter-title">Runtime adapters.</h2>
-          <p class="lede">Swap runtimes and keep your specs, mission packets, sandboxes, audit trail and approval gates.</p>
+          <p class="lede">Swap runtimes and keep your specs, mission packets, checks and approval gates. Tool access and enforcement vary by runtime.</p>
           <ol class="adapter-list">
             {adapters.map((adapter, i) => <li>
               <span class="adapter-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
@@ -260,7 +260,7 @@ const checks = [
             <p class="index"><span>04 / Quickstart</span><span>npm stable · {stable}</span></p>
             <div class="start-copy">
               <h2 id="start-title">Your first<br />verified mission.</h2>
-              <p class="lede">Bun, Node 20+, Git and curl. Verify a shell-written file without agent credentials.</p>
+              <p class="lede">Bun 1.3.14+, Node 20+, Git and curl. Verify a shell-written file without agent credentials.</p>
             </div>
             <div class="install-block" data-terminal data-copy-block>
               <div class="file-label"><span>Shell · hello-uh</span><button type="button" class="key primary copy" hidden data-copy>Copy install</button></div>
@@ -310,15 +310,15 @@ const checks = [
         <div class="wrap scene-inner">
           <p class="index"><span>05 / Release</span><span>MIT · Open source</span></p>
           <h2 id="release-title">Road to <span class="release-number"><span class="release-version">1.0</span><canvas class="release-grit" aria-hidden="true" hidden></canvas></span></h2>
-          <p class="lede release-focus"><span>From the project root, use </span><strong><code>uh ps</code> and <code>uh wait</code></strong><span> to list runs and wait for them to settle.</span></p>
+          <p class="lede release-focus"><span>From the project root, use </span><strong><code>uh ps</code> and <code>uh wait</code></strong><span> to list runs and wait for a selected run to settle.</span></p>
           <div class="evidence-foot">
-            <p><code>uh steer</code> redirects a supported session; <code>uh kill</code> stops a run. <code>uh queue</code> runs missions in dependency order, <code>uh land</code> lands verified worker branches, and the hive shares evidence-backed facts across the team. These controls are in the <code>{release.version}</code> source, not npm stable <code>{stable}</code>.</p>
+            <p><code>uh steer</code> stops a supported session and resumes it with your message; <code>uh kill</code> stops a run. <code>uh queue</code> runs missions in dependency order, <code>uh land</code> lands verified worker branches, and the hive shares evidence-backed facts across the team. These controls are in the <code>{release.version}</code> source, not npm stable <code>{stable}</code>.</p>
             <a class="text-link jump" href="/system/teams/">Read about run control and teams <span aria-hidden="true">↗</span></a>
           </div>
           <ol class="release-gates">
-            <li><span>Live acceptance</span><p>Run the candidate on a real project.</p></li>
-            <li><span>v1 contracts</span><p>Document the schemas 1.0 promises to keep stable.</p></li>
-            <li><span>Platform checks</span><p>Cover Node 20 and record the Windows-specific checks.</p></li>
+            <li><span>Live acceptance</span><p>Run the candidate on both fleets and on a real project.</p></li>
+            <li><span>v1 contracts</span><p>Move the promised schemas to v1, with a path from v0.</p></li>
+            <li><span>Platform checks</span><p>Add a Node 20 CI job and a recorded Windows run.</p></li>
           </ol>
           <div class="start-links">
             <a class="text-link jump" href="/release/plan/">Read the release plan <span aria-hidden="true">↗</span></a>
