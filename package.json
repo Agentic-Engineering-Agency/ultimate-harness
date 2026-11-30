@@ -53,16 +53,16 @@
     "@honcho-ai/sdk": "^2.1.1",
     "@opentui/core": "^0.2.13",
     "@opentui/solid": "^0.2.13",
-    "commander": "latest",
+    "commander": "^14.0.3",
     "solid-js": "1.9.12",
-    "yaml": "latest",
-    "zod": "latest"
+    "yaml": "^2.9.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@types/node": "latest",
+    "@types/node": "^20.19.0",
     "esbuild": "^0.28.0",
-    "tsx": "latest",
-    "typescript": "latest",
-    "vitest": "latest"
+    "tsx": "^4.22.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.6"
   }
 }
