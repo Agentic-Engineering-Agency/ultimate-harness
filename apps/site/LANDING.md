@@ -45,7 +45,7 @@ Paths starting with `start/`, `system/`, `reference/` and `release/` are under [
 | Diffs, prompts, run receipts, verification and review evidence, sandbox and recorded approver. `uh promote` records without merging. | `system/artifacts.md`, `system/observability.md`, `system/lifecycle.md`, [`src/harness/promote.ts`](../../src/harness/promote.ts). | Verified as linked run and mission records, not a guarantee that every run has an attested model, sandbox, review or approver. |
 | Ten source adapters, their transports, capabilities and three tool hooks. | [`src/adapters/`](../../src/adapters/), `system/adapters.md`, `system/supervision.md`, [`README.md`](../../README.md). | Verified; Claude Code integration is incomplete and the native Anthropic manifest is experimental. npm `0.9.0` ships seven adapters (no `command-code`, `claude-code`, `acp`) and no tool-guard extension (`dist/extensions/` holds only `honcho-memory`); the page marks those adapters and the hook as 0.11. |
 | Runtime swaps preserve specs, missions, sandboxes, the audit trail and approval gates. | `start/mental-model.md`, `system/adapters.md`, `system/artifacts.md`. | Verified for project-owned artifacts, not portable native sessions. |
-| Stable install, prerequisites, pinned packet and shell-written marker. | `start/install.md`, [`examples/missions/hello-uh/README.md`](../../examples/missions/hello-uh/README.md), [packet at `24f15be`](https://github.com/Agentic-Engineering-Agency/ultimate-harness/blob/24f15be/examples/missions/hello-uh/mission.yaml). | The walkthrough pins both npm stable `0.9.0` and the packet revision. |
+| Stable install, prerequisites, pinned packet and shell-written marker. | `start/install.md`, [`examples/missions/hello-uh/README.md`](../../examples/missions/hello-uh/README.md), [packet at `fdc7b0a`](https://github.com/Agentic-Engineering-Agency/ultimate-harness/blob/fdc7b0a/examples/missions/hello-uh/mission.yaml) (PR #299: the check requires the exact line). | The walkthrough pins both npm stable `0.9.0` and the packet revision. |
 | Authenticated Codex walkthrough and worktree opt-out. | [`docs/quickstart.md`](../../docs/quickstart.md), `reference/cli.md`, [`docs/runbooks/codex-e2e-smoke.md`](../../docs/runbooks/codex-e2e-smoke.md). | Planning can be checked with `dry-run`; the live step requires the reader’s Codex account. |
 | Project-root `uh ps`, `wait`, `steer`, `kill`, `queue`, `land` and hive. | `system/teams.md`, `system/supervision.md`, `system/surfaces.md`, [`src/cli.ts`](../../src/cli.ts). | Source-only relative to stable; steering requires native session recovery. |
 | Stable `0.9.0`; source `0.11.0-rc.1`; no npm prerelease tag. | [`package.json`](../../package.json), [npm registry dist-tags](https://registry.npmjs.org/-/package/@agenticengineeringagency%2fultimate-harness/dist-tags). | Registry checked 2026-11-29: only `latest: 0.9.0`. |
@@ -55,12 +55,13 @@ Paths starting with `start/`, `system/`, `reference/` and `release/` are under [
 
 ### Recorded terminal and receipts
 
-`landing-proof.json` captures published UH 0.9.0 from the local npm cache (tarball SHA-256 `4d349da71df547a04950f35f30ded9a8b7b01633cc5e1604fb7b2234ee3fbf53`) in a disposable Git directory. The capture used this checkout's `hello-uh/mission.yaml` (SHA-256 `ad8e63732d976308355d097957615419a0c67543b94e97f0104b6e86cb2743c2`). Only the disposable path prefix was replaced with `<workdir>`. Both raw `verification.yaml` files are unchanged.
+`landing-proof.json` captures published UH 0.9.0 (tarball SHA-256 `4d349da71df547a04950f35f30ded9a8b7b01633cc5e1604fb7b2234ee3fbf53`) in a disposable Git directory, with the packet downloaded from the pinned `fdc7b0a` URL (SHA-256 `d4a28daa4856a5469ff27aebd1d8b9e1867a3e86bfd8a90f09219c55ede1dca3`). stdout and stderr are captured interleaved, as a terminal shows them. Only the disposable path prefix was replaced with `<workdir>`. Both raw `verification.yaml` files are unchanged.
 
 1. `uh init` exits 0.
-2. `uh mission dry-run .harness/missions/hello-uh/mission.yaml --runtime codex` exits 1: the packet allows cheap runtimes, Codex is premium.
-3. After locally registering the Codex manifest, adding `--no-sandbox --force` to that **dry-run** prints the command and exits 0. No live adapter ran. The short `dry-run` input replays the refusal, not the override.
-4. `uh verify hello-uh` exits 0 with `hello-uh-ok` and 1 with `hello-uh-wrong`. Both markers were written by the shell; typed verification replays PASS and the separate control replays FAIL.
+2. `uh adapter add codex` writes the Codex manifest and exits 0; both dry-runs need it.
+3. `uh mission dry-run .harness/missions/hello-uh/mission.yaml --runtime codex` exits 1: the packet allows cheap runtimes, Codex is premium.
+4. Adding `--no-sandbox --force` to that **dry-run** prints the command and exits 0. No live adapter ran. The short `dry-run` input replays the refusal, not the override.
+5. `uh verify hello-uh` exits 0 with `hello-uh-ok` and 1 with `hello-uh-wrong`. Both markers were written by the shell; typed verification replays PASS and the separate control replays FAIL.
 
 ## Rendering and budgets
 

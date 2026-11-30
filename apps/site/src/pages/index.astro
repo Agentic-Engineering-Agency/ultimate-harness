@@ -16,7 +16,7 @@ const github = release.repository.url.replace(/^git\+|\.git$/g, '');
 const npm = `https://www.npmjs.com/package/${release.name}`;
 const example = `${github}/tree/main/examples/missions/hello-uh`;
 // Pin the public packet so the 0.9.0 walkthrough remains reproducible.
-const packetUrl = 'https://raw.githubusercontent.com/Agentic-Engineering-Agency/ultimate-harness/24f15be/examples/missions/hello-uh/mission.yaml';
+const packetUrl = 'https://raw.githubusercontent.com/Agentic-Engineering-Agency/ultimate-harness/fdc7b0a/examples/missions/hello-uh/mission.yaml';
 const stable = '0.9.0';
 const install = `bun add -g ${release.name}@${stable}`;
 const quickstart = `${install} &&
