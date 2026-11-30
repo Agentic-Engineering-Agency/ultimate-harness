@@ -29,13 +29,24 @@ echo 'hello-uh-ok' > HELLO-UH.txt &&
 uh verify hello-uh`;
 const codexStart = `mkdir m1-example && cd m1-example &&
 git init -q && uh init &&
-uh adapter add codex &&
-uh mission create m1-example \\
-  --title "Example mission" \\
-  --workflow spec-first-feature \\
-  --objective "Write hello-uh-ok to HELLO-UH.txt. Touch no other files." &&
+uh adapter add codex && uh adapter check codex &&
+mkdir -p .harness/missions/m1-example &&
+cat > .harness/missions/m1-example/mission.yaml <<'EOF' &&
+schema_version: uh.mission.v0
+id: m1-example
+title: Example mission
+workflow_profile: spec-first-feature
+objective: Write hello-uh-ok to HELLO-UH.txt. Touch no other files.
+expected_outputs:
+  files: [HELLO-UH.txt]
+verification:
+  required_checks:
+    - name: hello-marker
+      command: grep -qx 'hello-uh-ok' HELLO-UH.txt
+EOF
 uh mission run .harness/missions/m1-example/mission.yaml \\
-  --runtime codex --no-sandbox`;
+  --runtime codex --no-sandbox &&
+uh verify m1-example`;
 
 const missionExcerpt = helloPacket.slice(helloPacket.indexOf('verification:'), helloPacket.indexOf('  review_gates:'));
 const packetFields = missionExcerpt.trimEnd().split('\n').map((line) => {
@@ -53,12 +64,12 @@ const run = {
 const runFields = Object.entries(run);
 const adapters = [
   { name: 'oh-my-pi', transport: 'CLI', guard: true, capability: 'When a model is assigned, a per-run overlay pins OMP’s built-in roles to it.' },
-  { name: 'command-code', transport: 'CLI', guard: true, since: '0.11', note: 'Experimental manifest', capability: 'Keeps persistent sessions and tracks process trees.' },
-  { name: 'claude-code', transport: 'CLI', guard: true, since: '0.11', note: 'Incomplete integration', capability: 'Reads stream-json and guards calls with PreToolUse.' },
+  { name: 'command-code', transport: 'CLI', guard: true, since: '0.11', note: 'Experimental manifest', capability: 'Persistent sessions; needs a model and a guard or permission mode.' },
+  { name: 'claude-code', transport: 'CLI', guard: true, since: '0.11', note: 'Incomplete integration', capability: 'Reads Claude Code stream-json; runs only with a mission guard.' },
   { name: 'codex', transport: 'CLI', capability: 'Reads Codex CLI JSONL; uses Codex’s workspace-write sandbox by default.' },
   { name: 'hermes', transport: 'CLI', capability: 'Runs Hermes Agent 0.14 or newer as a local CLI.' },
   { name: 'pi', transport: 'CLI', capability: 'Spawns the base Pi CLI with its own process runner.' },
-  { name: 'acp', transport: 'JSON-RPC', since: '0.11', note: 'Experimental manifest', capability: 'Speaks ACP v1 to a headless agent and answers its permission prompts.' },
+  { name: 'acp', transport: 'JSON-RPC', since: '0.11', note: 'Experimental manifest', capability: 'Any ACP v1 agent over stdio; accepts its first offered permission, no UH guard.' },
   { name: 'hermes-proxy', transport: 'HTTP', capability: 'Calls a local Hermes proxy over HTTP; the proxy handles OAuth.' },
   { name: 'openrouter', transport: 'HTTP', capability: 'Calls OpenRouter with a key from the environment.' },
   { name: 'anthropic', transport: 'HTTP', note: 'Experimental manifest', capability: 'Calls the Anthropic Messages API directly.' },
@@ -67,10 +78,10 @@ const stages = [
   { title: 'Workflow profile', action: 'Sets the phases and agent roles.', file: 'workflows/*.yaml' },
   { title: 'Mission packet', action: 'Sets the job, limits and checks.', file: 'mission.yaml' },
   { title: 'Runtime adapter', action: 'Adapter code turns the packet into a command or API call.', file: 'adapters/*.yaml' },
-  { title: 'Supervised run', action: 'Runs the agent in a bound sandbox, or the project root where allowed.', file: 'events.ndjson' },
+  { title: 'Supervised run', action: 'Runs the agent in a Git worktree, a clone or the project root.', file: 'events.ndjson' },
   { title: 'Verification', action: 'Runs deterministic checks. 0.11 adds an optional model judge.', file: 'verification.yaml' },
-  { title: 'Independent review', action: '0.11: a separate reviewer agent checks the work against the request and evidence.', file: 'review-assessment.json' },
-  { title: 'Promote or land', action: 'uh promote records your decision. 0.11: uh land cherry-picks gated worker changes into the target.', file: 'promotion.yaml' },
+  { title: 'Independent review', action: '0.11, optional: a separate reviewer agent assesses the work. Its verdict is advice, not approval.', file: 'review-assessment.json' },
+  { title: 'Promote or land', action: 'uh promote records your decision. 0.11: uh land cherry-picks gated worker changes into the target.', file: 'promotion.yaml · Git commit' },
 ];
 // Excerpts from npm stable's uh verify hello-uh with the marker present and wrong.
 const checks = [
@@ -160,7 +171,7 @@ const checks = [
             </figure>
             <dl class="spec-strip">
               <div><dt>Run state</dt><dd><code>.harness/</code></dd></div>
-              <div><dt>Sandbox</dt><dd>Git worktree or copy</dd></div>
+              <div><dt>Workspace</dt><dd>Git worktree, clone or project root</dd></div>
               <div><dt>License</dt><dd>{release.license}</dd></div>
               <div><dt>Stable</dt><dd><a class="text-link" href={npm}>npm {stable} <span aria-hidden="true">↗</span></a></dd></div>
             </dl>
@@ -173,7 +184,7 @@ const checks = [
         <div class="wrap scene-inner">
           <p class="index"><span>01 / Lifecycle</span><span>.harness/missions/</span></p>
           <h2 id="life-title">From request<br />to approval.</h2>
-          <p class="lede">In 0.11, an optional fleet policy checks the configured model, adapter and role before launch. An armed tool guard denies recognized writes outside the sandbox, Git history changes and installs; it is not an OS sandbox. Supported adapters compare the reported model with the assigned route, and a configured stall limit stops an idle run.</p>
+          <p class="lede">In 0.11, on runtimes that support it, an optional fleet policy checks the model before launch, an armed tool guard blocks recognized writes outside the configured roots, Git mutations and installs, and a configured stall timeout stops idle attempts. None of this is OS isolation.</p>
           <div class="mission-surface">
             <canvas class="packet-ink" aria-hidden="true" hidden></canvas>
             <div class="mission-record">
@@ -217,7 +228,7 @@ const checks = [
                 <details class="receipt-raw">
                   <summary class="receipt-fold" aria-label="Raw verification.yaml"><span>YAML</span></summary>
                   <div class="raw-paper">
-                    <div class="raw-name">verification.yaml <span>· recorded output</span></div>
+                    <div class="raw-name">verification.yaml <span>· recorded on npm {proof.version}</span></div>
                     <pre tabindex="0" aria-label="Raw verification YAML"><code>{proof.verification[check.id as 'pass' | 'fail']}</code></pre>
                   </div>
                 </details>
@@ -225,7 +236,7 @@ const checks = [
             ))}
           </fieldset>
           <div class="evidence-foot">
-            <p>Each started run keeps its prompt, event log, result and <code>diff.patch</code> together, so you can check what changed before approving. <code>uh promote</code> names the approver and records the decision; it does not merge code.</p>
+            <p>For a registered mission, UH keeps the prompt, events, runtime result and captured Git patch with each run. Review the patch before approving. <code>uh promote</code> names the approver and records the decision; it does not merge code.</p>
             <a class="text-link jump" href="/system/artifacts/">Read the artifact map <span aria-hidden="true">↗</span></a>
           </div>
         </div>
@@ -235,16 +246,16 @@ const checks = [
         <div class="wrap scene-inner">
           <p class="index"><span>03 / Runtimes</span><span>Adapter inventory · v0.11</span></p>
           <h2 id="adapter-title">Runtime adapters.</h2>
-          <p class="lede">Reuse your specs, mission packets and checks on any compatible adapter. Requirements, tool access and enforcement vary by runtime.</p>
+          <p class="lede">Reuse your specs, mission packets and checks on any compatible adapter. Requirements, tool access and enforcement vary by runtime; the HTTP adapters return model output and do not run tools or edit your checkout.</p>
           <ol class="adapter-list">
             {adapters.map((adapter, i) => <li>
               <span class="adapter-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <code class="adapter-name">{adapter.name}</code>
-              <span class="adapter-meta">{adapter.transport}{adapter.guard && ' · Tool hook'}{adapter.since && ` · ${adapter.since}`}{adapter.note && <small>{adapter.note}</small>}</span>
+              <span class="adapter-meta">{adapter.transport}{adapter.guard && ' · Guard'}{adapter.since && ` · ${adapter.since}`}{adapter.note && <small>{adapter.note}</small>}</span>
               <span class="adapter-capability">{adapter.capability}</span>
             </li>)}
           </ol>
-          <div class="evidence-foot"><p>Only the adapters marked “Tool hook” intercept the agent’s tool calls, and the hook is in the 0.11 source. npm stable {stable} ships seven adapters, without <code>command-code</code>, <code>claude-code</code>, <code>acp</code> or the hook.</p><a class="text-link jump" href="/system/adapters/">Compare adapters <span aria-hidden="true">↗</span></a></div>
+          <div class="evidence-foot"><p>“Guard” marks the adapters that support the 0.11 UH tool guard on guarded runs. npm stable {stable} ships seven adapters, without <code>command-code</code>, <code>claude-code</code>, <code>acp</code> or the guard.</p><a class="text-link jump" href="/system/adapters/">Compare adapters <span aria-hidden="true">↗</span></a></div>
         </div>
       </section>
 
@@ -260,7 +271,7 @@ const checks = [
             <p class="index"><span>04 / Quickstart</span><span>npm stable · {stable}</span></p>
             <div class="start-copy">
               <h2 id="start-title">Your first<br />verified mission.</h2>
-              <p class="lede">Bun 1.3.14+, Node 20+, Git, curl and a POSIX shell. Verify a shell-written file without agent credentials.</p>
+              <p class="lede"><a href="https://bun.sh/docs/installation">Bun 1.3.14+</a> with its global bin (<code>bun pm bin -g</code>) on your PATH, Node 20+, Git, curl and a POSIX shell. Verify a shell-written file without agent credentials.</p>
             </div>
             <div class="install-block" data-terminal data-copy-block>
               <div class="file-label"><span>Shell · hello-uh</span><button type="button" class="key primary copy" hidden data-copy>Copy install</button></div>
@@ -275,7 +286,7 @@ const checks = [
                 <input type="text" name="command" value={proof.commands[0].command} aria-label="Replay a recorded UH command" autocomplete="off" autocapitalize="none" spellcheck="false" />
                 <button class="key" type="submit">Run</button>
               </form>
-              <p class="terminal-note">Recorded in UH {proof.version}. Replays local output; the marker was written by the shell.</p>
+              <p class="terminal-note">Recorded in UH {proof.version}. Replays local output; the marker was written by the shell, and FAIL replays the check after it was changed to <code>hello-uh-wrong</code>. The Codex preview uses <code>--no-sandbox</code>: Codex works in this folder inside its own workspace-write sandbox, not a UH worktree.</p>
               <span class="sr-only" role="status" data-terminal-status></span>
               {proof.commands.map((record) => <template data-terminal-record data-command={record.command} data-label={record.label}>{record.output}</template>)}
             </div>
@@ -286,7 +297,7 @@ const checks = [
               </details>
               <details class="agent-start">
                 <summary>Run with Codex</summary>
-                <p>Install UH first. With the Codex CLI installed and signed in, paste these commands to run a mission in a fresh Git directory. This walkthrough skips UH’s worktree and uses your Codex account. It runs the agent only: the scaffolded packet has no required checks, so add one before <code>uh verify</code> can pass.</p>
+                <p>This launches Codex with your account. Install and sign in to the <a href="https://github.com/openai/codex">Codex CLI</a> first; <code>uh adapter check codex</code> confirms UH can find it, not that you are signed in. The packet has one required check, so <code>uh verify</code> passes only if the agent wrote the file. <code>--no-sandbox</code> runs Codex in this throwaway folder instead of a UH worktree; use it only there.</p>
                 <div class="install-block" data-copy-block>
                   <div class="file-label"><span>Shell · m1-example</span><button type="button" class="key primary copy" hidden data-copy>Copy Codex run</button></div>
                   <pre><code>{codexStart}</code></pre>
@@ -312,7 +323,7 @@ const checks = [
           <h2 id="release-title">Road to <span class="release-number"><span class="release-version">1.0</span><canvas class="release-grit" aria-hidden="true" hidden></canvas></span></h2>
           <p class="lede release-focus"><span>From the project root, use </span><strong><code>uh ps</code> and <code>uh wait</code></strong><span> to list runs and wait for a selected run to settle.</span></p>
           <div class="evidence-foot">
-            <p><code>uh steer</code> resumes a supported session with your message; <code>uh kill</code> cancels a run and reports which processes stopped. <code>uh queue run</code> launches missions after their dependencies pass, <code>uh land</code> lands verified worker changes, and the hive shares evidence-backed facts across the team. These controls are in the <code>{release.version}</code> source, not npm stable <code>{stable}</code>.</p>
+            <p><code>uh steer</code> asks a supported saved session to stop and resume with your message; <code>uh kill</code> requests cancellation and reports any surviving processes. <code>uh queue run</code> launches missions after their dependencies pass, <code>uh land</code> lands verified worker changes, and the hive shares evidence-backed facts across the team. These controls are in the <code>{release.version}</code> source, not npm stable <code>{stable}</code>.</p>
             <a class="text-link jump" href="/system/teams/">Read about run control and teams <span aria-hidden="true">↗</span></a>
           </div>
           <ol class="release-gates">
