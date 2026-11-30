@@ -54,7 +54,7 @@
     "@opentui/core": "^0.2.13",
     "@opentui/solid": "^0.2.13",
     "commander": "^14.0.3",
-    "solid-js": "1.9.12",
+    "solid-js": "2.0.4",
     "yaml": "^2.9.0",
     "zod": "^4.4.3"
   },
