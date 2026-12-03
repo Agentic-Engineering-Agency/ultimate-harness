@@ -1,0 +1,7 @@
+# RelayRunner pull request checks. They run on every pull request with no
+# runner and no billed minutes, and read only the PR's title and description.
+# Read from the default branch, so a PR cannot change the checks it gets.
+# Docs: https://relayrunner.dev/docs/reference/repo-config
+checks:
+  pr-title: true # the PR title must be a Conventional Commit
+  pr-description: true # the PR must have a description
