@@ -139,7 +139,7 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
-    "@honcho-ai/sdk": ["@honcho-ai/sdk@2.9.0", "", { "dependencies": { "zod": "4.0.0" } }, "sha512-fGuph0r+AxDzzecIysot00a2UNAA/63fBMqAeokmnrSD+rVPpsj6zjUDwjh4myfEm55ICZ1pUrZcda/bmX7+qQ=="],
+    "@honcho-ai/sdk": ["@honcho-ai/sdk@2.10.0", "", { "dependencies": { "zod": "4.0.0" } }, "sha512-1h+bms6IeoHIDN9PSZbmYPPgjpBgvdt4bLrCfU73pnMKRmDYaWtL090dpuSb7gEsBD09uQ4WsgM92zIgmI5SJA=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 
