@@ -50,10 +50,13 @@ jobs:
         with:
           fetch-depth: 1
 
+      # Pin the exact floor from apps/site/package.json engines.node (astro
+      # 7.4 needs >=22.23.4). A bare `22` resolves from the runner's tool
+      # cache and could pick an older 22.x.
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 22.23.4
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
