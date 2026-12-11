@@ -102,4 +102,25 @@ describe('local fixture pilot admission', () => {
     expect(() => canonicalJson({ n: Number.MAX_SAFE_INTEGER + 1 })).toThrow('PILOT_INVALID_JSON');
     expect(() => canonicalJson({ n: NaN })).toThrow('PILOT_INVALID_JSON');
   });
+
+  it('rejects array element getters without invoking them', () => {
+    const values = [1];
+    let getterCalled = false;
+    Object.defineProperty(values, '0', { get: () => { getterCalled = true; return 1; } });
+
+    expect(() => canonicalJson(values)).toThrow('PILOT_INVALID_JSON');
+    expect(getterCalled).toBe(false);
+  });
+
+  it('rejects sparse arrays even when an extra property masks the missing index', () => {
+    const sparse = Array(1);
+    expect(() => canonicalJson(sparse)).toThrow('PILOT_INVALID_JSON');
+    expect(() => canonicalJson(Object.assign(sparse, { extra: 1 }))).toThrow('PILOT_INVALID_JSON');
+  });
+
+  it('rejects extra own properties on dense arrays', () => {
+    expect(() => canonicalJson(Object.assign([1], { extra: true }))).toThrow('PILOT_INVALID_JSON');
+    expect(() => canonicalJson(Object.defineProperty([1], 'extra', { value: true }))).toThrow('PILOT_INVALID_JSON');
+    expect(() => canonicalJson(Object.assign([1], { [Symbol('extra')]: true }))).toThrow('PILOT_INVALID_JSON');
+  });
 });

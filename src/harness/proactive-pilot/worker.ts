@@ -162,7 +162,7 @@ export class FakePilotWorker implements PilotWorkerAdapter {
       return err<CommitRef>("integrity_conflict", "candidate is not in the base repository");
     }
     this.candidate = c.data;
-    return ok(c.data);
+    return ok({ ...c.data });
   }
 
   cancel(ctx: AttemptContext, reason: string) {
@@ -171,27 +171,28 @@ export class FakePilotWorker implements PilotWorkerAdapter {
     if (this.state === "completed" || this.state === "blocked") {
       return err<CancellationReceipt>("policy_denied", `cannot cancel while ${this.state}`);
     }
-    if (this.cancellationReceipt) return ok(this.cancellationReceipt);
+    if (this.cancellationReceipt) return ok(structuredClone(this.cancellationReceipt));
     this.state = "cancel_requested";
     this.emit("task.cancel.requested", { reason });
     // A recorded request is not quiescence: native work may still be running.
     const receipt: CancellationReceipt = { acknowledgment: "request_recorded", quiescent: false, cursor: `${this.req!.attemptId}:${this.seq + 1}` };
     this.emit("task.cancel.ack", receipt);
     this.cancellationReceipt = receipt;
-    return ok(receipt);
+    return ok(structuredClone(receipt));
   }
 
   proveQuiescence(ctx: AttemptContext, proofRef: ArtifactRef) {
     const bad = this.check(ctx);
     if (bad) return bad;
     if (this.state !== "cancel_requested") return err<CancellationReceipt>("invalid_request", "cancel must be requested first");
-    if (!ArtifactRefSchema.safeParse(proofRef).success) return err<CancellationReceipt>("invalid_request", "quiescence needs a proof artifact");
+    const proof = ArtifactRefSchema.safeParse(proofRef);
+    if (!proof.success) return err<CancellationReceipt>("invalid_request", "quiescence needs a proof artifact");
     this.state = "quiescent";
-    this.quiescenceProof = proofRef;
-    const receipt: CancellationReceipt = { acknowledgment: "quiescence_proven", quiescent: true, proofRef, cursor: `${this.req!.attemptId}:${this.seq + 1}` };
+    this.quiescenceProof = proof.data;
+    const receipt: CancellationReceipt = { acknowledgment: "quiescence_proven", quiescent: true, proofRef: proof.data, cursor: `${this.req!.attemptId}:${this.seq + 1}` };
     this.emit("task.cancel.ack", receipt);
     this.cancellationReceipt = receipt;
-    return ok(receipt);
+    return ok(structuredClone(receipt));
   }
 
   fence(nextEpoch: number): Result<WorkerSnapshot> {
@@ -213,8 +214,8 @@ export class FakePilotWorker implements PilotWorkerAdapter {
       });
     }
     return ok({
-      checkpointCommit: this.candidate ?? this.req!.originalBaseCommit,
-      quiescenceProof: this.quiescenceProof!,
+      checkpointCommit: { ...(this.candidate ?? this.req!.originalBaseCommit) },
+      quiescenceProof: { ...this.quiescenceProof! },
       unresolvedEffectIds: [],
     });
   }
@@ -236,33 +237,32 @@ export class FakePilotWorker implements PilotWorkerAdapter {
     this.emit("artifact.exported", { candidateCommit: candidate });
     return ok({
       missionId: r.missionId, attemptId: r.attemptId, taskEpoch: this.epoch, mode: r.mode,
-      originalBaseCommit: r.originalBaseCommit, candidateCommit: candidate, spec: r.spec,
-      acceptanceCriteria: r.acceptanceCriteria, budgetReservationId: r.budget.reservationId,
+      originalBaseCommit: { ...r.originalBaseCommit }, candidateCommit: { ...candidate }, spec: { ...r.spec },
+      acceptanceCriteria: { ...r.acceptanceCriteria }, budgetReservationId: r.budget.reservationId,
       maxCostMicroUsd: r.budget.maxCostMicroUsd, cursor: this.cursor(),
     });
   }
 
   /** Events strictly after `after`. A cursor older than retention yields gap -> snapshot, never a silent empty list. */
   streamEvents(ctx: AttemptContext, after?: string): Result<WorkerEvent[]> {
-    if (!this.req) return err("invalid_request", "not started");
-    if (ctx.missionId !== this.req.missionId || ctx.attemptId !== this.req.attemptId) {
-      return err("invalid_request", "cursor stream belongs to another attempt");
-    }
+    const bad = this.check(ctx);
+    if (bad) return bad;
+    const { attemptId } = this.req!;
     let afterSeq = 0;
     if (after !== undefined) {
       const m = /^(.+):(\d+)$/.exec(after);
-      if (!m || m[1] !== this.req.attemptId || Number(m[2]) > this.seq) return err("invalid_request", "foreign or unknown cursor");
+      if (!m || m[1] !== attemptId || Number(m[2]) > this.seq) return err("invalid_request", "foreign or unknown cursor");
       afterSeq = Number(m[2]);
     }
     const earliest = this.log[0]?.sequence ?? this.seq + 1;
     if (afterSeq < earliest - 1) {
-      const base = { attemptId: this.req.attemptId, taskEpoch: this.epoch, sequence: this.seq, cursor: this.cursor() };
+      const base = { attemptId, taskEpoch: this.epoch, sequence: this.seq, cursor: this.cursor() };
       return ok([
-        { ...base, type: "stream.gap", data: { requestedCursor: after ?? "", earliestAvailableCursor: `${this.req.attemptId}:${earliest}`, snapshotRequired: true } },
+        { ...base, type: "stream.gap", data: { requestedCursor: after ?? "", earliestAvailableCursor: `${attemptId}:${earliest}`, snapshotRequired: true } },
         { ...base, type: "stream.snapshot", data: this.snapshot() },
       ]);
     }
-    return ok(this.log.filter((e) => e.sequence > afterSeq));
+    return ok(structuredClone(this.log.filter((e) => e.sequence > afterSeq)));
   }
 
   private check(ctx: AttemptContext): Result<never> | undefined {

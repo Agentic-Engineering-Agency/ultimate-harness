@@ -23,12 +23,15 @@ export function canonicalJson(value: unknown): string {
     ancestors.add(v);
     let result: string;
     if (Array.isArray(v)) {
-      if (Object.keys(v).length !== v.length || Object.getOwnPropertyNames(v).length !== v.length + 1) return invalidJson();
-      result = `[${v.map((_, i) => {
+      const length = Object.getOwnPropertyDescriptor(v, 'length');
+      if (!length || !('value' in length) || Object.getOwnPropertyNames(v).length !== length.value + 1) return invalidJson();
+      const items: string[] = [];
+      for (let i = 0; i < length.value; i++) {
         const d = Object.getOwnPropertyDescriptor(v, String(i));
-        if (!d || !('value' in d)) return invalidJson();
-        return visit(d.value, depth + 1);
-      }).join(',')}]`;
+        if (!d || !d.enumerable || !('value' in d)) return invalidJson();
+        items.push(visit(d.value, depth + 1));
+      }
+      result = `[${items.join(',')}]`;
     } else {
       const names = Object.getOwnPropertyNames(v).sort();
       result = `{${names.map((name) => {

@@ -62,8 +62,10 @@ describe("FakePilotWorker lifecycle", () => {
     const { w, ctx } = started();
     expect(w.fence(2).ok).toBe(true);
     expect(failure(w.cancel(ctx, "old")).code).toBe("stale_epoch");
+    expect(failure(w.streamEvents(ctx)).code).toBe("stale_epoch");
     expect(failure(w.fence(2)).code).toBe("stale_epoch");
     expect(w.cancel({ ...ctx, taskEpoch: 2 }, "current").ok).toBe(true);
+    expect(w.streamEvents({ ...ctx, taskEpoch: 2 }).ok).toBe(true);
   });
 
   test("cancellation request is not quiescence; checkpoint needs proof", () => {
@@ -98,6 +100,52 @@ describe("FakePilotWorker lifecycle", () => {
     expect(failure(w.exportArtifacts(ctx, { ...candidate, sha: "d".repeat(40) })).code).toBe("integrity_conflict");
     const ex = w.exportArtifacts(ctx, candidate);
     expect(ex.ok && ex.value).toMatchObject({ originalBaseCommit: req.originalBaseCommit, candidateCommit: candidate, spec: req.spec, maxCostMicroUsd: 5_000_000 });
+  });
+
+  test("mutating inputs and returned values cannot rewrite worker history", () => {
+    const { w, ctx, req } = started();
+    const candidate = { ...req.originalBaseCommit, sha: "c".repeat(40) };
+    const inputCommit = { ...candidate };
+    const recorded = w.recordCandidate(ctx, inputCommit);
+    if (!recorded.ok) throw new Error(recorded.error.message);
+    inputCommit.sha = recorded.value.sha = "d".repeat(40);
+
+    const requested = w.cancel(ctx, "operator");
+    if (!requested.ok) throw new Error(requested.error.message);
+    const requestReceipt = { ...requested.value };
+    requested.value.quiescent = true;
+    expect(w.cancel(ctx, "repeat")).toEqual({ ok: true, value: requestReceipt });
+
+    const inputProof = { ...proof };
+    const proven = w.proveQuiescence(ctx, inputProof);
+    if (!proven.ok) throw new Error(proven.error.message);
+    const proofReceipt = { ...proven.value, proofRef: proof };
+    inputProof.sha256 = proven.value.proofRef!.sha256 = "8".repeat(64);
+    const repeated = w.cancel(ctx, "repeat");
+    if (!repeated.ok) throw new Error(repeated.error.message);
+    expect(repeated.value).toEqual(proofReceipt);
+    repeated.value.proofRef!.sha256 = "7".repeat(64);
+
+    const checkpoint = w.checkpoint(ctx);
+    if (!checkpoint.ok) throw new Error(checkpoint.error.message);
+    expect(checkpoint.value).toEqual({ checkpointCommit: candidate, quiescenceProof: proof, unresolvedEffectIds: [] });
+    checkpoint.value.checkpointCommit.sha = "e".repeat(40);
+    checkpoint.value.quiescenceProof.sha256 = "6".repeat(64);
+    expect(w.checkpoint(ctx)).toMatchObject({ ok: true, value: { checkpointCommit: candidate, quiescenceProof: proof } });
+
+    const exported = w.exportArtifacts(ctx, candidate);
+    if (!exported.ok) throw new Error(exported.error.message);
+    exported.value.candidateCommit.sha = "f".repeat(40);
+    const replay = w.streamEvents(ctx);
+    if (!replay.ok) throw new Error(replay.error.message);
+    expect(replay.value.filter((event) => event.type === "task.cancel.ack").map((event) => event.data))
+      .toEqual([requestReceipt, proofReceipt]);
+    const exportEvent = replay.value.find((event) => event.type === "artifact.exported");
+    expect(exportEvent?.data.candidateCommit).toEqual(candidate);
+    exportEvent!.data.candidateCommit.sha = "a".repeat(40);
+    const replayAgain = w.streamEvents(ctx);
+    expect(replayAgain.ok && replayAgain.value.find((event) => event.type === "artifact.exported")?.data.candidateCommit)
+      .toEqual(candidate);
   });
 
   test("independent reviewer is read-only and reviews only the exact candidate", () => {
