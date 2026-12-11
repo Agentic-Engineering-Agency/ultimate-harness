@@ -36,7 +36,7 @@ bun run build      # sync + static build into dist/
 bun run preview    # serve dist/ through wrangler, like production
 ```
 
-Node 22.12 or newer is required by Astro 7. Search is built at build time by Pagefind, so it only works in `build` and `preview`, not in `dev`.
+Node 22.23.4 or newer is required by the pinned Astro 7.4.14 (`engines` in `apps/site/package.json`). Search is built at build time by Pagefind, so it only works in `build` and `preview`, not in `dev`.
 
 ## Deployment
 
