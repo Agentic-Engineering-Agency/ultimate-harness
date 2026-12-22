@@ -16,11 +16,7 @@ permissions:
 jobs:
   test:
     name: Typecheck + tests + build
-    # Blacksmith CI runner (org GitHub connected to Blacksmith). Replaced
-    # Depot, which stopped completing jobs (accepted but timed out → every
-    # run cancelled). Fall back to GitHub-hosted by changing the label to
-    # `ubuntu-24.04`. https://docs.blacksmith.sh/
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -75,7 +71,7 @@ jobs:
     # OPENROUTER_API_KEY is unset, so the adapter ships unit-tested-only until a
     # key is configured. Set the key with `gh secret set OPENROUTER_API_KEY`.
     if: github.event_name == 'push'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -110,7 +106,7 @@ jobs:
     # ANTHROPIC_API_KEY is unset, so the adapter ships unit-tested-only until a
     # key is configured. Set the key with `gh secret set ANTHROPIC_API_KEY`.
     if: github.event_name == 'push'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout
