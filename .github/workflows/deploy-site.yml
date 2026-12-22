@@ -39,7 +39,7 @@ jobs:
     # One job: build on every trigger, deploy from the same workspace only on
     # main. No artifact hand-off, so it does not depend on Actions storage.
     name: Build site (preview on PRs, deploy on main)
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
